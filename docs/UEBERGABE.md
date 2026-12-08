@@ -39,7 +39,7 @@ Live-Erkennung ist der Kern. Der Besitzer schreibt Deutsch: bitte auf Deutsch an
 
 ## Nächste Schritte (Fahrplan)
 
-1. **Live-Version mit dem roten 2×4**
+1. **Live-Version mit dem roten 2×4** (gebaut am 8.12.2026, siehe README „App“; offen: Messung am Handy, Freischaltung von GitHub Pages)
    - Kamera per `getUserMedia`, ein Erkennungsdurchgang pro Bild.
    - onnxruntime-web mit WebGPU, WASM als Rückfall.
    - Markierungen mit einfachem Tracking von Bild zu Bild glätten.

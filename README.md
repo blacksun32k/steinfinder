@@ -24,9 +24,16 @@ So funktioniert es:
    werden vor dem Rendern umgefärbt. So gibt es keine roten 2×4-Steine im Bild, die nicht markiert sind.
 2. **Trainieren** (`tools/train.py`): Ein kleines YOLO-Netz (yolo11n) lernt auf diesen Bildern.
 3. **Exportieren** (`tools/export.py`): Das Netz wird als ONNX-Datei in die Web-App gepackt (`app/model.json`).
-4. **App** (`app/`): Eine einzelne Webseite. Sie nimmt ein Foto auf oder lädt eines,
-   lässt das Netz mit onnxruntime-web direkt im Browser laufen und markiert die Treffer.
-   Es wird nichts hochgeladen.
+4. **App** (`app/`): Eine einzelne Webseite. Sie zeigt das **Live-Kamerabild** mit Markierungen
+   oder nimmt ein Foto auf bzw. lädt eines. Das Netz läuft mit onnxruntime-web direkt im Browser:
+   mit WebGPU, wenn das Gerät es kann, sonst mit WASM. Es wird nichts hochgeladen.
+   - Live: ein Erkennungsdurchgang auf dem jeweils neuesten Kamerabild. Ein einfaches Tracking glättet die Markierungen
+     und schiebt sie in Bewegungsrichtung voraus. Ein Stein erscheint erst nach 2 Treffern (oder ab 85 %).
+   - Mit WebGPU und „Gründlich suchen“ zusätzlich zwei quadratische Ausschnitte pro Durchgang.
+   - „Anhalten“ hält das Bild fest und sucht darin gründlich (ganzes Bild plus 4 Ausschnitte).
+   - Gemessen auf dem Desktop (RTX 2070, Chromium): WebGPU ca. 32 Durchgänge/s (gründlich ca. 11/s), WASM ca. 5/s.
+   - Die Kamera braucht eine sichere Adresse: `https://…` oder `http://localhost`.
+   - Veröffentlicht wird `app/` über GitHub Pages (`.github/workflows/pages.yml`).
 
 ## Lokal trainieren
 
@@ -38,6 +45,8 @@ python -m venv .venv
 source .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 # NVIDIA unter Windows/Linux: vorher die CUDA-Version von PyTorch installieren, siehe https://pytorch.org/get-started/locally/
+#   (getestet: Windows 11, RTX 2070, Python 3.14, torch 2.14.1+cu130: pip install torch torchvision --index-url https://download.pytorch.org/whl/cu130)
+# Windows-PowerShell: blockiert die Ausführungsrichtlinie npm.ps1/npx.ps1, stattdessen npm.cmd / npx.cmd aufrufen
 
 # einmalig: Renderer
 cd gen

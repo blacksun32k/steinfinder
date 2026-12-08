@@ -18,6 +18,7 @@ out.write_text(json.dumps({"format": "onnx", "encoding": "base64", "imgsz": imgs
 print(f'{onnx} ({len(b)/1e6:.1f} MB) -> {out}')
 # the app also needs the onnxruntime-web files next to index.html (installed by `npm install` in gen/)
 dist = root / 'gen' / 'node_modules' / 'onnxruntime-web' / 'dist'
-for f in ['ort.bundle.min.mjs', 'ort-wasm-simd-threaded.wasm']:
+# WASM build for all browsers, WebGPU build (jsep) for the live camera where navigator.gpu exists
+for f in ['ort.bundle.min.mjs', 'ort-wasm-simd-threaded.wasm', 'ort.webgpu.bundle.min.mjs', 'ort-wasm-simd-threaded.jsep.wasm']:
     if not (root / 'app' / f).exists() and (dist / f).exists():
         shutil.copy(dist / f, root / 'app' / f); print('copied', f, '-> app/')

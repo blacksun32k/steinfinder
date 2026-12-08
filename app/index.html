@@ -38,6 +38,16 @@ main{max-width:1100px;margin:0 auto;padding:0 max(4vw,12px) 40px}
 .bar i{display:block;height:100%;width:0;background:var(--yel);transition:width .2s}
 .btn.zoomout{position:absolute;top:12px;right:12px;display:none}
 .btn.zoomout.on{display:inline-flex}
+.live{position:relative;display:none;line-height:0}
+.stage.islive .live{display:block}.stage.islive>canvas{display:none}
+.live video{display:block;width:100%;height:auto;background:#000}
+.live canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.livebar{position:absolute;left:10px;right:10px;bottom:10px;display:none;gap:10px;justify-content:center;flex-wrap:wrap}
+.stage.islive .livebar{display:flex}
+.livebar .btn{min-height:52px;background:rgba(0,0,0,.72);color:#fff;box-shadow:none}
+.livebar .btn.main{background:var(--yel);color:#1b1b1b}
+.stats{position:absolute;top:10px;left:10px;display:none;background:rgba(0,0,0,.6);color:#fff;border-radius:10px;padding:4px 10px;font-size:13px;line-height:1.4}
+.stage.islive .stats{display:block}
 .actions{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0 6px}
 .btn{appearance:none;border:0;border-radius:14px;min-height:52px;padding:12px 20px;font:600 17px Rubik,system-ui,sans-serif;display:inline-flex;align-items:center;gap:10px;cursor:pointer;color:var(--ink);background:var(--card);box-shadow:inset 0 0 0 2px var(--line)}
 .btn.main{background:var(--yel);color:#1b1b1b;box-shadow:inset 0 -4px 0 rgba(0,0,0,.15)}
@@ -80,6 +90,12 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red)}
   <div class="tray">
     <div class="stage" id="stage">
       <canvas id="cv" width="800" height="600" aria-label="Foto mit markierten Treffern"></canvas>
+      <div class="live" id="live"><video id="video" muted playsinline aria-label="Kamerabild"></video><canvas id="ov" aria-hidden="true"></canvas></div>
+      <div class="stats" id="stats" aria-live="off"></div>
+      <div class="livebar">
+        <button class="btn main" id="freeze" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 5v14M15 5v14"/></svg>Anhalten</button>
+        <button class="btn" id="stop" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>Beenden</button>
+      </div>
       <button class="btn small zoomout" id="zoomout" type="button">Ganzes Bild</button>
       <div class="busy on" id="busy"><div><div id="busytxt">Erkennung wird geladen …</div><div class="bar"><i id="busybar"></i></div></div></div>
     </div>
@@ -87,7 +103,8 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red)}
   </div>
 
   <div class="actions">
-    <label class="btn main" for="cam" id="camlbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg>Foto aufnehmen</label>
+    <button class="btn main" id="golive" type="button" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>Live-Kamera</button>
+    <label class="btn" for="cam" id="camlbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg>Foto aufnehmen</label>
     <input type="file" id="cam" accept="image/*" capture="environment">
     <label class="btn" for="pick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>Bild wählen</label>
     <input type="file" id="pick" accept="image/*">
@@ -105,25 +122,30 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red)}
     </div>
     <div>
       <label class="sw" for="deep"><input type="checkbox" id="deep" checked> Gründlich suchen</label>
-      <small>Sucht zusätzlich in vier Bildausschnitten. Findet kleine Steine besser, dauert aber etwa fünfmal so lang.</small>
+      <small>Sucht zusätzlich in Bildausschnitten. Findet kleine Steine besser, dauert aber länger. Im Live-Bild nur, wenn das Gerät WebGPU kann.</small>
     </div>
   </div>
 
   <div class="fine">
-    <p><b>Tipps:</b> Teile in einer Schicht ausbreiten, gutes Licht, von schräg oben fotografieren, nicht zu weit weg.</p>
+    <p><b>Tipps:</b> Teile in einer Schicht ausbreiten, gutes Licht, von schräg oben filmen oder fotografieren, nicht zu weit weg. Im Live-Bild die Kamera langsam bewegen. „Anhalten“ hält das Bild fest und sucht darin gründlich.</p>
     <p>Die Erkennung läuft komplett auf deinem Gerät. Fotos werden nicht hochgeladen. Das Modell wurde bisher nur mit computergenerierten 3D-Bildern trainiert. Bei echten Fotos kann es Steine übersehen oder ähnliche Teile markieren, etwa rote 2×4-Platten.</p>
   </div>
 </main>
 
 <script type="module">
-import * as ort from './ort.bundle.min.mjs';
 {
+// WebGPU where the browser has it (fast enough for live video), otherwise plain WASM (works everywhere)
+let gpuAdapter = null;
+try { gpuAdapter = navigator.gpu ? await navigator.gpu.requestAdapter() : null; } catch (e) { gpuAdapter = null; }
+const ort = await import(gpuAdapter ? './ort.webgpu.bundle.min.mjs' : './ort.bundle.min.mjs');
+let backend = 'WASM';
 const S = 512, MIN = 0.08;
 const $ = id => document.getElementById(id);
 const cv = $('cv'), ctx = cv.getContext('2d');
 const lb = document.createElement('canvas'); lb.width = lb.height = S;
 const lctx = lb.getContext('2d', { willReadFrequently: true });
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let runQ = Promise.resolve();
 let session = null, img = null, cands = [], hits = [], sel = -1, raf = 0, busyNow = false;
 
 function busy(on, txt, frac) {
@@ -162,7 +184,10 @@ async function detect(src, sx, sy, sw, sh) {
   lctx.drawImage(src, sx, sy, sw, sh, px, py, nw, nh);
   const d = lctx.getImageData(0, 0, S, S).data, n = S * S, f = new Float32Array(3 * n);
   for (let i = 0, j = 0; i < n; i++, j += 4) { f[i] = d[j] / 255; f[i + n] = d[j + 1] / 255; f[i + 2 * n] = d[j + 2] / 255; }
-  const res = await session.run({ [session.inputNames[0]]: new ort.Tensor('float32', f, [1, 3, S, S]) });
+  // one run at a time: live loop and "Anhalten" may overlap, and a session must not run twice in parallel
+  const job = runQ.then(() => session.run({ [session.inputNames[0]]: new ort.Tensor('float32', f, [1, 3, S, S]) }));
+  runQ = job.catch(() => {});
+  const res = await job;
   const o = res[session.outputNames[0]], N = o.dims[2], a = o.data, out = [];
   for (let k = 0; k < N; k++) {
     const s = a[4 * N + k]; if (s < MIN) continue;
@@ -180,28 +205,36 @@ function nms(list) {
   for (const b of list) if (!keep.some(k => overlap(k, b) > 0.45)) keep.push(b);
   return keep;
 }
+// run the whole picture plus crops; boxes cut by a crop edge are dropped (the whole picture or another crop has them)
+async function detectJobs(src, W, H, jobs, before) {
+  const all = [];
+  for (let i = 0; i < jobs.length; i++) {
+    if (before) await before(i);
+    const [x, y, w, h] = jobs[i];
+    let boxes = await detect(src, x, y, w, h);
+    if (i > 0) { const m = 3; boxes = boxes.filter(b => (x <= 0 || b.x > x + m) && (y <= 0 || b.y > y + m) && (x + w >= W - 1 || b.x + b.w < x + w - m) && (y + h >= H - 1 || b.y + b.h < y + h - m)); }
+    all.push(...boxes);
+  }
+  return nms(all);
+}
 async function analyse(src) {
   busyNow = true; sel = -1; hits = []; cands = []; render(); listHits();
   $('num').textContent = '…'; $('numtxt').textContent = 'Suche läuft';
   const W = src.width, H = src.height, deep = $('deep').checked;
   const jobs = [[0, 0, W, H]];
   if (deep) { const tw = W * 0.6, th = H * 0.6; for (const [fx, fy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) jobs.push([fx * (W - tw), fy * (H - th), tw, th]); }
-  const all = []; const t0 = performance.now();
-  for (let i = 0; i < jobs.length; i++) {
+  const t0 = performance.now();
+  cands = await detectJobs(src, W, H, jobs, i => {
     busy(true, jobs.length > 1 ? `Suche … Ausschnitt ${i + 1} von ${jobs.length}` : 'Suche …', i / jobs.length);
-    await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
-    const [x, y, w, h] = jobs[i];
-    let boxes = await detect(src, x, y, w, h);
-    if (i > 0) { const m = 3; boxes = boxes.filter(b => (x <= 0 || b.x > x + m) && (y <= 0 || b.y > y + m) && (x + w >= W - 1 || b.x + b.w < x + w - m) && (y + h >= H - 1 || b.y + b.h < y + h - m)); }
-    all.push(...boxes);
-  }
-  cands = nms(all);
+    return new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+  });
   busy(false); busyNow = false;
   update();
   if ($('deep').checked !== deep) return analyse(src);
   console.log(`detect ${jobs.length} pass(es) in ${(performance.now() - t0).toFixed(0)} ms`);
 }
 function update() {
+  if (live) return; // the live view draws its own count and markers
   const thr = $('thr').value / 100;
   hits = cands.filter(b => b.s >= thr).sort((a, b) => a.y + a.h / 2 - (b.y + b.h / 2) || a.x - b.x);
   if (sel >= hits.length) sel = -1;
@@ -242,24 +275,158 @@ function render(t = performance.now()) {
     const pad = 5 * u, x = (b.x - v.x) * k - pad, y = (b.y - v.y) * k - pad, w = b.w * k + 2 * pad, h = b.h * k + 2 * pad;
     ctx.save(); rr(x, y, w, h, 6 * u); ctx.clip();
     ctx.drawImage(img, b.x - pad / k, b.y - pad / k, w / k, h / k, x, y, w, h); ctx.restore();
-    if (!reduce) { const g = 4 * u + pulse * 8 * u; ctx.strokeStyle = `rgba(255,212,59,${0.55 * (1 - pulse)})`; ctx.lineWidth = 3 * u; rr(x - g, y - g, w + 2 * g, h + 2 * g, 9 * u); ctx.stroke(); }
-    const c = Math.min(w, h) * 0.32;
-    ctx.lineCap = 'round';
-    for (const [lw, col] of [[7 * u, 'rgba(0,0,0,.6)'], [3.5 * u, '#FFD43B']]) {
-      ctx.lineWidth = lw; ctx.strokeStyle = col; ctx.beginPath();
-      ctx.moveTo(x, y + c); ctx.lineTo(x, y); ctx.lineTo(x + c, y);
-      ctx.moveTo(x + w - c, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + c);
-      ctx.moveTo(x + w, y + h - c); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w - c, y + h);
-      ctx.moveTo(x + c, y + h); ctx.lineTo(x, y + h); ctx.lineTo(x, y + h - c); ctx.stroke();
-    }
-    const r = 10 * u, bx = x + 2 * u, by = y + 2 * u;
-    ctx.fillStyle = '#FFD43B'; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 2 * u;
-    ctx.beginPath(); ctx.arc(bx, by, r, 0, 7); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#1b1b1b'; ctx.font = `800 ${12 * u}px Rubik, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(i + 1, bx, by + 0.5 * u);
+    marker(ctx, x, y, w, h, i + 1, u, pulse);
   });
   if (hits.length && !reduce && !document.hidden) raf = requestAnimationFrame(render);
 }
+// yellow target brackets with a pulsing halo and a numbered badge
+function marker(g, x, y, w, h, label, u, pulse, alpha = 1) {
+  g.save(); g.globalAlpha = alpha;
+  if (!reduce) { const q = 4 * u + pulse * 8 * u; g.strokeStyle = `rgba(255,212,59,${0.55 * (1 - pulse)})`; g.lineWidth = 3 * u; g.beginPath(); g.roundRect(x - q, y - q, w + 2 * q, h + 2 * q, 9 * u); g.stroke(); }
+  const c = Math.min(w, h) * 0.32;
+  g.lineCap = 'round';
+  for (const [lw, col] of [[7 * u, 'rgba(0,0,0,.6)'], [3.5 * u, '#FFD43B']]) {
+    g.lineWidth = lw; g.strokeStyle = col; g.beginPath();
+    g.moveTo(x, y + c); g.lineTo(x, y); g.lineTo(x + c, y);
+    g.moveTo(x + w - c, y); g.lineTo(x + w, y); g.lineTo(x + w, y + c);
+    g.moveTo(x + w, y + h - c); g.lineTo(x + w, y + h); g.lineTo(x + w - c, y + h);
+    g.moveTo(x + c, y + h); g.lineTo(x, y + h); g.lineTo(x, y + h - c); g.stroke();
+  }
+  const r = 10 * u, bx = x + 2 * u, by = y + 2 * u;
+  g.fillStyle = '#FFD43B'; g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 2 * u;
+  g.beginPath(); g.arc(bx, by, r, 0, 7); g.fill(); g.stroke();
+  g.fillStyle = '#1b1b1b'; g.font = `800 ${12 * u}px Rubik, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillText(label, bx, by + 0.5 * u);
+  g.restore();
+}
+
+// ---------- live camera ----------
+// The <video> element shows the camera at full frame rate; detection runs on the newest frame whenever the
+// previous run is done, and a small IoU tracker smooths the boxes between runs.
+const video = $('video'), ov = $('ov'), octx = ov.getContext('2d');
+const LIVE = { BORN: 2, KEEP_MS: 600, IOU: 0.25, EASE: 0.55, AHEAD: 300 };
+let live = null; // { stream, tracks, nextId, runs, lastRun, ms, fps, lock }
+function iou(a, b) {
+  const ix = Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)), iy = Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y)), I = ix * iy;
+  return I / (a.w * a.h + b.w * b.h - I);
+}
+function track(dets, t) {
+  const thr = $('thr').value / 100, T = live.tracks, used = new Set();
+  // greedy matching, strongest detection first
+  for (const d of dets.sort((p, q) => q.s - p.s)) {
+    let best = null, bi = LIVE.IOU;
+    for (const tr of T) { if (used.has(tr)) continue; const o = iou(tr, d); if (o > bi) { bi = o; best = tr; } }
+    if (best) {
+      used.add(best); const e = LIVE.EASE, dt = Math.max(1, t - best.last);
+      // velocity of the box (px/ms), so the marker can be drawn where the brick is now, not where it was
+      const px = best.x + best.vx * Math.min(dt, LIVE.AHEAD), py = best.y + best.vy * Math.min(dt, LIVE.AHEAD);
+      const nx = px + e * (d.x - px), ny = py + e * (d.y - py);
+      best.vx = 0.5 * best.vx + 0.5 * (nx - best.x) / dt; best.vy = 0.5 * best.vy + 0.5 * (ny - best.y) / dt;
+      best.x = nx; best.y = ny;
+      for (const k of ['w', 'h']) best[k] += e * (d[k] - best[k]);
+      best.s = 0.6 * best.s + 0.4 * d.s; best.hits++; best.last = t;
+    } else if (d.s >= thr * 0.7) {
+      const tr = { ...d, vx: 0, vy: 0, hits: 1, last: t, id: 0 }; used.add(tr); T.push(tr);
+    }
+  }
+  for (const tr of T) if (!used.has(tr)) tr.s *= 0.85;
+  live.tracks = T.filter(tr => t - tr.last <= LIVE.KEEP_MS);
+}
+function shown(t) {
+  const thr = $('thr').value / 100;
+  return live.tracks.filter(tr => (tr.hits >= LIVE.BORN || tr.s >= 0.85) && tr.s >= thr && t - tr.last <= LIVE.KEEP_MS);
+}
+function drawLive(t = performance.now()) {
+  if (!live) return;
+  const vw = video.videoWidth, vh = video.videoHeight;
+  if (vw) {
+    const avail = $('stage').clientWidth, maxH = Math.max(280, innerHeight * 0.72), ar = vh / vw;
+    const cssW = Math.min(avail, maxH / ar), dpr = Math.min(devicePixelRatio || 1, 2);
+    $('live').style.width = cssW + 'px';
+    const w = Math.round(cssW * dpr), h = Math.round(cssW * ar * dpr);
+    if (ov.width !== w || ov.height !== h) { ov.width = w; ov.height = h; }
+    octx.clearRect(0, 0, w, h);
+    const k = w / vw, u = w / 400, pulse = reduce ? 0.5 : (Math.sin(t / 260) + 1) / 2, pad = 5 * u;
+    const vis = shown(t);
+    for (const tr of vis) {
+      if (!tr.id) tr.id = ++live.nextId;
+      const age = t - tr.last, alpha = age < 250 ? 1 : Math.max(0.25, 1 - (age - 250) / (LIVE.KEEP_MS - 250));
+      const ahead = Math.min(age, LIVE.AHEAD), x = tr.x + tr.vx * ahead, y = tr.y + tr.vy * ahead;
+      marker(octx, x * k - pad, y * k - pad, tr.w * k + 2 * pad, tr.h * k + 2 * pad, tr.id, u, pulse, alpha);
+    }
+    $('num').textContent = vis.length;
+    $('numtxt').textContent = vis.length === 1 ? 'roter 2×4-Stein im Bild' : 'rote 2×4-Steine im Bild';
+  }
+  live.raf = requestAnimationFrame(drawLive);
+}
+async function liveLoop() {
+  const me = live;
+  while (live === me) {
+    if (document.hidden || video.readyState < 2 || !video.videoWidth) { await new Promise(r => setTimeout(r, 100)); continue; }
+    const t0 = performance.now(), W = video.videoWidth, H = video.videoHeight;
+    // with WebGPU there is time for two overlapping square-ish crops as well: small bricks get found much better
+    const jobs = [[0, 0, W, H]];
+    me.deep = backend === 'WebGPU' && $('deep').checked;
+    if (me.deep) { const s = Math.min(W, H); jobs.push([0, 0, s, s], [W - s, H - s, s, s]); } // left/right (landscape) or top/bottom (portrait)
+    const dets = await detectJobs(video, W, H, jobs);
+    if (live !== me) break;
+    const t1 = performance.now();
+    track(dets, t1);
+    me.ms = me.ms ? 0.8 * me.ms + 0.2 * (t1 - t0) : t1 - t0;
+    if (me.lastRun) { const f = 1000 / (t1 - me.lastRun); me.fps = me.fps ? 0.8 * me.fps + 0.2 * f : f; }
+    me.lastRun = t1; me.runs++;
+    $('stats').textContent = `${backend}${me.deep ? ' gründlich' : ''} · ${me.fps ? me.fps.toFixed(1) : '–'} Erkennungen/s · ${Math.round(me.ms)} ms`;
+    await new Promise(r => setTimeout(r, 0)); // let the page breathe between runs
+  }
+}
+async function startLive() {
+  if (!session || live) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    $('src').textContent = 'Live-Kamera geht nur über eine sichere Adresse (https). Foto aufnehmen klappt trotzdem.'; return;
+  }
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } });
+  } catch (err) {
+    $('src').textContent = err && err.name === 'NotAllowedError' ? 'Kamera nicht erlaubt. Bitte im Browser die Kamera freigeben.' : 'Keine Kamera gefunden: ' + (err && err.message || err);
+    return;
+  }
+  // a photo analysis may still be running (e.g. the demo picture right after loading): let it finish first
+  $('golive').disabled = true;
+  while (busyNow) await new Promise(r => setTimeout(r, 50));
+  $('golive').disabled = false;
+  if (live) { stream.getTracks().forEach(tr => tr.stop()); return; }
+  video.srcObject = stream;
+  try { await video.play(); } catch (e) { /* autoplay is allowed for muted video after a tap */ }
+  live = { stream, tracks: [], nextId: 0, runs: 0, lastRun: 0, ms: 0, fps: 0, raf: 0, lock: null };
+  try { live.lock = await navigator.wakeLock?.request('screen'); } catch (e) { /* not supported: screen may dim */ }
+  sel = -1; cancelAnimationFrame(raf);
+  $('stage').classList.add('islive'); $('zoomout').classList.remove('on');
+  $('src').textContent = 'Live-Kamera'; $('stats').textContent = backend + ' · startet …';
+  $('hits').innerHTML = '<p class="empty">Im Live-Bild auf „Anhalten“ tippen, um die Treffer einzeln anzusehen.</p>';
+  drawLive(); liveLoop();
+}
+function stopLive() {
+  if (!live) return null;
+  const me = live; live = null;
+  cancelAnimationFrame(me.raf);
+  try { me.lock && me.lock.release(); } catch (e) {}
+  let frame = null;
+  if (video.videoWidth) {
+    frame = document.createElement('canvas'); frame.width = video.videoWidth; frame.height = video.videoHeight;
+    frame.getContext('2d').drawImage(video, 0, 0);
+  }
+  me.stream.getTracks().forEach(tr => tr.stop()); video.srcObject = null;
+  $('stage').classList.remove('islive');
+  return frame;
+}
+$('golive').addEventListener('click', startLive);
+$('stop').addEventListener('click', () => { stopLive(); update(); });
+$('freeze').addEventListener('click', async () => {
+  const frame = stopLive(); if (!frame) { update(); return; }
+  img = frame; $('src').textContent = 'Standbild aus der Kamera';
+  await analyse(img);
+});
 function listHits() {
   const box = $('hits'); box.innerHTML = '';
   if (!img || busyNow) { box.innerHTML = `<p class="empty">${busyNow ? 'Suche läuft …' : 'Noch nichts gesucht.'}</p>`; return; }
@@ -292,6 +459,7 @@ $('deep').addEventListener('change', () => { if (img && session && !busyNow) ana
 for (const id of ['cam', 'pick']) $(id).addEventListener('change', async e => {
   const f = e.target.files && e.target.files[0]; e.target.value = '';
   if (!f || !session || busyNow) return;
+  stopLive();
   try { img = await loadImage(f); $('src').textContent = 'Dein Foto'; await analyse(img); }
   catch (err) { busy(true, 'Das Bild konnte nicht gelesen werden: ' + err.message); busyNow = false; }
 });
@@ -300,13 +468,21 @@ document.addEventListener('visibilitychange', () => render());
 
 (async () => {
   try {
-    const wasm = await fetchBuf('ort-wasm-simd-threaded.wasm', 'Rechenkern laden', 0, 0.5);
+    const wasm = await fetchBuf(gpuAdapter ? 'ort-wasm-simd-threaded.jsep.wasm' : 'ort-wasm-simd-threaded.wasm', 'Rechenkern laden', 0, 0.5);
+    // GitHub Pages cannot send the COOP/COEP headers that WASM threads need, so stay single-threaded
     ort.env.wasm.wasmBinary = wasm.buffer; ort.env.wasm.numThreads = 1; ort.env.wasm.proxy = false;
     const pack = JSON.parse(new TextDecoder().decode(await fetchBuf('model.json', 'Modell laden', 0.5, 0.95)));
     const bin = atob(pack.data), model = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) model[i] = bin.charCodeAt(i);
     busy(true, 'Modell starten …', 0.97);
-    session = await ort.InferenceSession.create(model, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
+    if (gpuAdapter) {
+      try {
+        session = await ort.InferenceSession.create(model, { executionProviders: ['webgpu'], graphOptimizationLevel: 'all' });
+        backend = 'WebGPU';
+      } catch (err) { console.warn('WebGPU failed, using WASM', err); }
+    }
+    if (!session) session = await ort.InferenceSession.create(model, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
+    $('golive').disabled = false;
     img = await loadImage(new Blob([await fetchBuf('demo.jpg', 'Beispielbild laden', 0.97, 1)]));
     await analyse(img);
   } catch (err) {
