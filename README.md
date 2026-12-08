@@ -94,6 +94,7 @@ Danach liegt das neue Modell in `app/model.json`. Fehlen in `app/` die Dateien v
 
 ## Rechtliches
 
+- Lizenz: [GNU AGPL-3.0](LICENSE). Wer eine veränderte Version weitergibt oder als Webdienst anbietet, muss deren Quellcode ebenfalls unter AGPL-3.0 offenlegen.
 - LEGO® ist eine Marke der LEGO Gruppe, die dieses Projekt weder sponsert noch unterstützt.
 - Training und Export nutzen [Ultralytics YOLO](https://github.com/ultralytics/ultralytics) (AGPL-3.0).
 - Die App nutzt [onnxruntime-web](https://github.com/microsoft/onnxruntime) (MIT), der Generator [three.js](https://threejs.org) (MIT) und [cannon-es](https://github.com/pmndrs/cannon-es) (MIT).
