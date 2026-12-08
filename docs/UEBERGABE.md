@@ -1,0 +1,73 @@
+# Übergabe: Stand und nächste Schritte
+
+Für eine neue Claude-Sitzung (oder jeden, der hier weitermacht). Stand: 8. Dezember 2026.
+
+## Ziel
+
+Bauanleitung oder Setnummer eingeben, Handykamera über die Teile halten, und die App markiert **live im Kamerabild**
+die Teile, die gebraucht werden. Im Haufen, in einer vollen Kiste oder ausgebreitet, auch wenn sich die Kamera bewegt.
+Live-Erkennung ist der Kern. Der Besitzer schreibt Deutsch: bitte auf Deutsch antworten.
+
+## Stand
+
+- Ein Teil: roter 2×4-Stein. Modell aus Runde 2 in `weights/rot2x4_v2.pt`, als ONNX in `app/model.json`.
+- Die App in `app/` arbeitet mit einzelnen Fotos (ganzes Bild plus 4 Ausschnitte), Standard-Schwelle 50 %.
+  Eine Kopie läuft als Claude-Artifact, dort ist die Kamera gesperrt, deshalb kein Livebild.
+- Test auf 6 echten Handyfotos (volle Kiste, Teppich), bei 50 %: 20 Markierungen, 13 richtig, 5 falsch, 2 unklar.
+  - Gut: freiliegende rote 2×4, auch mit der Unterseite nach oben (85–92 %).
+  - Falsch: rote 2×3 von unten (2 Röhren statt 3), rote 1×4 und 1×2, Teile hinter der durchsichtigen Kiste.
+  - Übersehen: ein großer roter 2×4 mit Noppen nach oben, schräg von der Seite, auf Teppich (Wert unter 0,1).
+  - Die Fotos gehören dem Besitzer und liegen nicht im Repository. Für Tests lokal nach `work/real/` legen
+    und `python tools/realtest.py <model.onnx> work/real/out <fotos...>` laufen lassen.
+- Runde 3 lief zuletzt in der Cloud. Generator-Änderungen dafür sind schon in `gen/scene.js`:
+  - Zielrot aus mehreren echten Rottönen (`REDS`), weniger ACES-Tonemapping (das schob Rot nach Orange).
+  - Fehler behoben: Alle 2×4 wurden zuerst gespawnt und lagen deshalb immer ganz unten im Haufen.
+  - 40 % der Haufen sind dicht gepackte Kisten (`inBox`), von oben fotografiert.
+  - Verwechsler (2×3, 1×4, 1×2, 2×2, 2×4-Platten …) sind oft rot (`LOOKALIKE`).
+  - Wenn Runde 3 besser ist als Runde 2, kommt `weights/rot2x4_v3.pt` als eigener Commit dazu.
+
+## Einrichten auf dem Desktop (Windows 11, RTX 2070 mit 8 GB)
+
+- Git, Python 3.12, Node.js (LTS) und ein aktueller NVIDIA-Treiber.
+- PyTorch mit CUDA zuerst installieren, den Befehl von https://pytorch.org/get-started/locally/ nehmen
+  (Windows, Pip, CUDA). Danach `pip install -r requirements.txt`.
+- Die Befehle in der README sind für bash. In PowerShell: `.venv\Scripts\activate`,
+  Umgebungsvariablen als `$env:GPU="1"; node run.cjs ../work/data4 1 600 4 6`.
+- Mit `GPU=1` rendert der Generator auf der Grafikkarte, dabei öffnet sich ein Browserfenster.
+- Training: `python tools/train.py --data work/data3 --name v3 --init weights/rot2x4_v2.pt --epochs 40`.
+  Auf der RTX 2070 geht auch `--batch 32` und ein größeres Modell (z. B. `--init yolo11s.pt`).
+
+## Nächste Schritte (Fahrplan)
+
+1. **Live-Version mit dem roten 2×4**
+   - Kamera per `getUserMedia`, ein Erkennungsdurchgang pro Bild.
+   - onnxruntime-web mit WebGPU, WASM als Rückfall.
+   - Markierungen mit einfachem Tracking von Bild zu Bild glätten.
+   - Bilder pro Sekunde auf dem Handy messen.
+   - Veröffentlichen über GitHub Pages, z. B. mit einem GitHub-Actions-Workflow, der `app/` ausliefert.
+2. **Mehr Teile**
+   - Ablauf: zuerst ein Detektor für „irgendein Teil“, dann Erkennung, welches Teil und welche Farbe.
+   - Farbe getrennt von der Form bestimmen, z. B. über die Rebrickable-Farbwerte. Spart viele Trainingsdaten.
+   - Für die Teile-Erkennung lieber Ähnlichkeitssuche (Embeddings) als feste Klassen:
+     Neue Teile brauchen dann nur Referenzbilder, kein neues Training.
+3. **Set-Modus:** Setnummer, Teileliste über die Rebrickable-Daten, nur diese Teile markieren.
+   Schritt für Schritt über LDraw-Modelle der Sets.
+4. **Katalog erweitern** mit echter Teilegeometrie aus der LDraw-Bibliothek (three.js hat `LDrawLoader`).
+
+## Quellen (nur mit passender Lizenz)
+
+| Quelle | Wofür | Lizenz |
+|---|---|---|
+| LDraw-Teilebibliothek (library.ldraw.org) | echte 3D-Formen fast aller Teile | CC BY 2.0 / 4.0 |
+| Rebrickable-Datenbank (CSV-Downloads) | Teile, Farben, Sets, Teilelisten | Nutzungsbedingungen von Rebrickable prüfen |
+| „Tagged images with LEGO bricks“, TU Danzig | echte Fotos mit Kästen (ausgebreitete Steine) | CC BY 4.0 |
+| „LEGO bricks for training classification network“, TU Danzig | 447 Teile, echte Fotos und Renderbilder | CC BY 4.0 |
+| B200 / B200C (Ronan Pickell) | gerenderte Haufen und Einzelteile | CC BY-SA 4.0 |
+
+- Nicht verwenden: Bilder aus Shops (BrickLink, LEGO Pick a Brick) und Modelle aus LEGO-Spielen.
+  Diese sind urheberrechtlich geschützt.
+- Verwandte Projekte: [BrickFinder](https://github.com/Agwe422/BrickFinder) (gleiches Ziel, 10 Teile, nur Form),
+  [brick-sorter](https://github.com/cjaystein/brick-sorter) (Brickognize, Inventar, Set-Abgleich; sein Detektor fand in
+  einer vollen Kiste nur 16 von mehreren hundert Teilen),
+  [legoin-ml](https://github.com/al-dioooo/legoin-ml) (Detektor, dann Teil, dann Farbe).
+  Keines davon hat eine Lizenzdatei: Code nicht übernehmen, ohne zu fragen.
