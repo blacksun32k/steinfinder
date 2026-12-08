@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Steinfinder</title>
+<meta name="claude:search" content="Steinfinder ist eine Web-App, die auf einem Foto eines Haufens aus Klemmbausteinen die roten 2×4-Steine sucht und mit gelben, pulsierenden Zielmarkierungen hervorhebt. Man fotografiert den Haufen mit dem Handy oder wählt ein Bild; die Erkennung läuft mit einem kleinen neuronalen Netz direkt im Browser. Rote Kopfleiste, großes Foto mit Markern, Trefferleiste mit Ausschnitten zum Heranzoomen. Ähnlich einem Teile-Scanner oder Brick-Finder.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: cheerful toy-box helper; short plain German, no jargon
+   IDEA: a sorting tray: the photo sits in a dark tray, found bricks get yellow target brackets
+   PICTURE: the photo itself with pulsing brackets and numbered badges on every hit
+   COLOUR and TYPE: brick red #C91A09 band, signal yellow #FFD43B markers and main button, ink near-black; Rubik 800 + 400
+   LAYOUT: red title band, tray with photo (the picture), action buttons, hit strip, settings, small print */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141414);--ink:light-dark(#1b1b1b,#f2f2f2);--soft:light-dark(#5c5c5c,#b3b3b3);
+--red:#C91A09;--red2:light-dark(#C91A09,#9e1408);--yel:#FFD43B;--tray:light-dark(#232323,#0b0b0b);--line:light-dark(#e6e6e6,#2c2c2c);--card:light-dark(#f6f6f6,#1e1e1e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(18px,3vw,36px) max(5vw,16px)}
+header{background:var(--red2);color:#fff;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 24px}
+h1{font-weight:800;font-size:clamp(32px,6vw,46px);line-height:1.05;margin:0;letter-spacing:-.01em}
+.want{display:flex;align-items:center;gap:12px;background:rgba(0,0,0,.18);border-radius:14px;padding:8px 14px 8px 10px;font-weight:500}
+.want svg{width:64px;height:40px;flex:none}
+.want small{display:block;font-weight:400;opacity:.85;font-size:13px}
+main{max-width:1100px;margin:0 auto;padding:0 max(4vw,12px) 40px}
+.tray{position:relative;margin-top:18px;background:var(--tray);border-radius:20px;padding:10px;box-shadow:inset 0 0 0 4px rgba(255,255,255,.04)}
+.stage{position:relative;width:100%;border-radius:12px;overflow:hidden;background:#000;touch-action:manipulation;display:flex;justify-content:center}
+.stage canvas{display:block;width:100%;height:auto;cursor:pointer;max-width:100%}
+.count{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#fff;padding:12px 6px 4px}
+.count b{font-size:clamp(28px,5vw,40px);font-weight:800;line-height:1}
+.count span{color:#cfcfcf;font-size:15px}
+.count .note{font-size:13px;color:#9a9a9a}
+.busy{position:absolute;inset:0;display:none;place-items:center;background:rgba(0,0,0,.55);color:#fff;font-weight:500;text-align:center;padding:20px}
+.busy.on{display:grid}
+.bar{width:min(320px,70vw);height:8px;border-radius:4px;background:rgba(255,255,255,.2);margin:10px auto 0;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--yel);transition:width .2s}
+.btn.zoomout{position:absolute;top:12px;right:12px;display:none}
+.btn.zoomout.on{display:inline-flex}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0 6px}
+.btn{appearance:none;border:0;border-radius:14px;min-height:52px;padding:12px 20px;font:600 17px Rubik,system-ui,sans-serif;display:inline-flex;align-items:center;gap:10px;cursor:pointer;color:var(--ink);background:var(--card);box-shadow:inset 0 0 0 2px var(--line)}
+.btn.main{background:var(--yel);color:#1b1b1b;box-shadow:inset 0 -4px 0 rgba(0,0,0,.15)}
+.btn.small{min-height:44px;padding:8px 14px;font-size:15px;background:rgba(0,0,0,.7);color:#fff;box-shadow:none}
+.btn svg{width:22px;height:22px;flex:none}
+.btn:focus-visible,input:focus-visible,.hit:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.btn:disabled{opacity:.5;cursor:default}
+input[type=file]{display:none}
+h2{font-size:20px;font-weight:700;margin:26px 0 10px}
+.hits{display:flex;gap:10px;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x mandatory}
+.hit{flex:none;scroll-snap-align:start;border:0;background:var(--card);border-radius:12px;padding:6px;cursor:pointer;color:var(--ink);font:500 14px Rubik,system-ui,sans-serif;box-shadow:inset 0 0 0 2px var(--line);min-width:110px}
+.hit.sel{box-shadow:inset 0 0 0 3px var(--yel)}
+.hit canvas{display:block;width:110px;height:82px;border-radius:8px;background:#000}
+.hit span{display:flex;justify-content:space-between;padding:4px 2px 0}
+.empty{color:var(--soft);margin:0}
+.set{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 28px;background:var(--card);border-radius:16px;padding:16px 18px}
+.set label{display:block;font-weight:500}
+.set small{display:block;color:var(--soft);font-size:13px}
+input[type=range]{width:100%;height:44px;accent-color:var(--red)}
+.sw{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}
+.sw input{width:24px;height:24px;accent-color:var(--red);flex:none}
+.fine{color:var(--soft);font-size:14px;max-width:70ch;margin-top:24px}
+.fine p{margin:.4em 0}
+@media(max-width:600px){.set{grid-template-columns:minmax(0,1fr)}.btn{flex:1 1 100%;justify-content:center}.want svg{width:50px;height:32px}}
+@media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+</style>
+</head>
+<body>
+<header class="band">
+  <h1>Steinfinder</h1>
+  <div class="want">
+    <svg viewBox="0 0 64 40" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e3301c"/><stop offset="1" stop-color="#a51407"/></linearGradient></defs>
+      <rect x="2" y="12" width="60" height="26" rx="3" fill="url(#g)" stroke="#5a0b03" stroke-width="1.5"/>
+      <g fill="#e8412c" stroke="#5a0b03" stroke-width="1.5"><rect x="6" y="5" width="10" height="8" rx="2"/><rect x="20" y="5" width="10" height="8" rx="2"/><rect x="34" y="5" width="10" height="8" rx="2"/><rect x="48" y="5" width="10" height="8" rx="2"/></g>
+      <rect x="4" y="14" width="56" height="3" fill="#fff" opacity=".18"/></svg>
+    <div>Sucht: roter 2×4-Stein<small>weitere Teile folgen</small></div>
+  </div>
+</header>
+<main>
+  <div class="tray">
+    <div class="stage" id="stage">
+      <canvas id="cv" width="800" height="600" aria-label="Foto mit markierten Treffern"></canvas>
+      <button class="btn small zoomout" id="zoomout" type="button">Ganzes Bild</button>
+      <div class="busy on" id="busy"><div><div id="busytxt">Erkennung wird geladen …</div><div class="bar"><i id="busybar"></i></div></div></div>
+    </div>
+    <div class="count"><div><b id="num">–</b> <span id="numtxt">Treffer</span></div><div class="note" id="src">Beispielbild: computergerenderter Haufen</div></div>
+  </div>
+
+  <div class="actions">
+    <label class="btn main" for="cam" id="camlbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg>Foto aufnehmen</label>
+    <input type="file" id="cam" accept="image/*" capture="environment">
+    <label class="btn" for="pick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>Bild wählen</label>
+    <input type="file" id="pick" accept="image/*">
+  </div>
+
+  <h2>Gefundene Steine</h2>
+  <div class="hits" id="hits"><p class="empty">Noch nichts gesucht.</p></div>
+
+  <h2>Einstellungen</h2>
+  <div class="set">
+    <div>
+      <label for="thr">Mindest-Sicherheit: <span id="thrv">50 %</span></label>
+      <input type="range" id="thr" min="10" max="90" step="5" value="50">
+      <small>Niedriger findet mehr, markiert aber auch öfter falsche Teile.</small>
+    </div>
+    <div>
+      <label class="sw" for="deep"><input type="checkbox" id="deep" checked> Gründlich suchen</label>
+      <small>Sucht zusätzlich in vier Bildausschnitten. Findet kleine Steine besser, dauert aber etwa fünfmal so lang.</small>
+    </div>
+  </div>
+
+  <div class="fine">
+    <p><b>Tipps:</b> Teile in einer Schicht ausbreiten, gutes Licht, von schräg oben fotografieren, nicht zu weit weg.</p>
+    <p>Die Erkennung läuft komplett auf deinem Gerät. Fotos werden nicht hochgeladen. Das Modell wurde bisher nur mit computergenerierten 3D-Bildern trainiert. Bei echten Fotos kann es Steine übersehen oder ähnliche Teile markieren, etwa rote 2×4-Platten.</p>
+  </div>
+</main>
+
+<script type="module">
+import * as ort from './ort.bundle.min.mjs';
+{
+const S = 512, MIN = 0.08;
+const $ = id => document.getElementById(id);
+const cv = $('cv'), ctx = cv.getContext('2d');
+const lb = document.createElement('canvas'); lb.width = lb.height = S;
+const lctx = lb.getContext('2d', { willReadFrequently: true });
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let session = null, img = null, cands = [], hits = [], sel = -1, raf = 0, busyNow = false;
+
+function busy(on, txt, frac) {
+  $('busy').classList.toggle('on', on);
+  if (txt != null) $('busytxt').textContent = txt;
+  $('busybar').style.width = frac == null ? '0' : Math.round(frac * 100) + '%';
+}
+async function fetchBuf(url, label, from, to) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(url + ': HTTP ' + r.status);
+  const total = +r.headers.get('content-length') || 0, rd = r.body.getReader(), parts = [];
+  let got = 0;
+  for (;;) {
+    const { done, value } = await rd.read(); if (done) break;
+    parts.push(value); got += value.length;
+    busy(true, `${label} … ${(got / 1048576).toFixed(1)} MB`, total ? from + (to - from) * got / total : null);
+  }
+  const out = new Uint8Array(got); let o = 0; for (const p of parts) { out.set(p, o); o += p.length; }
+  return out;
+}
+async function loadImage(blob) {
+  const url = URL.createObjectURL(blob);
+  try {
+    const im = new Image(); im.src = url; await im.decode();
+    const k = Math.min(1, 2048 / Math.max(im.naturalWidth, im.naturalHeight));
+    const c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+    c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+    return c;
+  } finally { URL.revokeObjectURL(url); }
+}
+
+async function detect(src, sx, sy, sw, sh) {
+  const sc = Math.min(S / sw, S / sh), nw = Math.round(sw * sc), nh = Math.round(sh * sc);
+  const px = (S - nw) >> 1, py = (S - nh) >> 1;
+  lctx.fillStyle = '#727272'; lctx.fillRect(0, 0, S, S);
+  lctx.drawImage(src, sx, sy, sw, sh, px, py, nw, nh);
+  const d = lctx.getImageData(0, 0, S, S).data, n = S * S, f = new Float32Array(3 * n);
+  for (let i = 0, j = 0; i < n; i++, j += 4) { f[i] = d[j] / 255; f[i + n] = d[j + 1] / 255; f[i + 2 * n] = d[j + 2] / 255; }
+  const res = await session.run({ [session.inputNames[0]]: new ort.Tensor('float32', f, [1, 3, S, S]) });
+  const o = res[session.outputNames[0]], N = o.dims[2], a = o.data, out = [];
+  for (let k = 0; k < N; k++) {
+    const s = a[4 * N + k]; if (s < MIN) continue;
+    const w = a[2 * N + k], h = a[3 * N + k];
+    out.push({ x: (a[k] - w / 2 - px) / sc + sx, y: (a[N + k] - h / 2 - py) / sc + sy, w: w / sc, h: h / sc, s });
+  }
+  return out;
+}
+function overlap(a, b) {
+  const ix = Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)), iy = Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y)), I = ix * iy;
+  return Math.max(I / (a.w * a.h + b.w * b.h - I), I / Math.min(a.w * a.h, b.w * b.h) * 0.75);
+}
+function nms(list) {
+  list.sort((p, q) => q.s - p.s); const keep = [];
+  for (const b of list) if (!keep.some(k => overlap(k, b) > 0.45)) keep.push(b);
+  return keep;
+}
+async function analyse(src) {
+  busyNow = true; sel = -1; hits = []; cands = []; render(); listHits();
+  $('num').textContent = '…'; $('numtxt').textContent = 'Suche läuft';
+  const W = src.width, H = src.height, deep = $('deep').checked;
+  const jobs = [[0, 0, W, H]];
+  if (deep) { const tw = W * 0.6, th = H * 0.6; for (const [fx, fy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) jobs.push([fx * (W - tw), fy * (H - th), tw, th]); }
+  const all = []; const t0 = performance.now();
+  for (let i = 0; i < jobs.length; i++) {
+    busy(true, jobs.length > 1 ? `Suche … Ausschnitt ${i + 1} von ${jobs.length}` : 'Suche …', i / jobs.length);
+    await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+    const [x, y, w, h] = jobs[i];
+    let boxes = await detect(src, x, y, w, h);
+    if (i > 0) { const m = 3; boxes = boxes.filter(b => (x <= 0 || b.x > x + m) && (y <= 0 || b.y > y + m) && (x + w >= W - 1 || b.x + b.w < x + w - m) && (y + h >= H - 1 || b.y + b.h < y + h - m)); }
+    all.push(...boxes);
+  }
+  cands = nms(all);
+  busy(false); busyNow = false;
+  update();
+  if ($('deep').checked !== deep) return analyse(src);
+  console.log(`detect ${jobs.length} pass(es) in ${(performance.now() - t0).toFixed(0)} ms`);
+}
+function update() {
+  const thr = $('thr').value / 100;
+  hits = cands.filter(b => b.s >= thr).sort((a, b) => a.y + a.h / 2 - (b.y + b.h / 2) || a.x - b.x);
+  if (sel >= hits.length) sel = -1;
+  $('num').textContent = img ? hits.length : '–';
+  $('numtxt').textContent = hits.length === 1 ? 'roter 2×4-Stein gefunden' : 'rote 2×4-Steine gefunden';
+  $('zoomout').classList.toggle('on', sel >= 0);
+  listHits(); render();
+}
+
+function view() {
+  const W = img.width, H = img.height;
+  if (sel < 0) return { x: 0, y: 0, w: W, h: H };
+  const b = hits[sel], ar = W / H;
+  let w = Math.max(b.w, b.h) * 3.2, h = w / ar;
+  if (h < b.h * 2.2) { h = b.h * 2.2; w = h * ar; }
+  w = Math.min(w, W); h = Math.min(h, H);
+  const x = Math.min(Math.max(b.x + b.w / 2 - w / 2, 0), W - w), y = Math.min(Math.max(b.y + b.h / 2 - h / 2, 0), H - h);
+  return { x, y, w, h };
+}
+function sizeCanvas() {
+  if (!img) return;
+  const avail = $('stage').clientWidth, maxH = Math.max(280, innerHeight * 0.72), ar = img.height / img.width;
+  const cssW = Math.min(avail, maxH / ar), dpr = Math.min(devicePixelRatio || 1, 2);
+  cv.style.width = cssW + 'px'; cv.style.height = cssW * ar + 'px';
+  const w = Math.round(cssW * dpr), h = Math.round(cssW * ar * dpr);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+}
+function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+function render(t = performance.now()) {
+  cancelAnimationFrame(raf);
+  if (!img) return;
+  sizeCanvas();
+  const v = view(), k = cv.width / v.w, u = cv.width / 400;
+  ctx.drawImage(img, v.x, v.y, v.w, v.h, 0, 0, cv.width, cv.height);
+  if (hits.length) { ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(0, 0, cv.width, cv.height); }
+  const pulse = reduce ? 0.5 : (Math.sin(t / 260) + 1) / 2;
+  hits.forEach((b, i) => {
+    const pad = 5 * u, x = (b.x - v.x) * k - pad, y = (b.y - v.y) * k - pad, w = b.w * k + 2 * pad, h = b.h * k + 2 * pad;
+    ctx.save(); rr(x, y, w, h, 6 * u); ctx.clip();
+    ctx.drawImage(img, b.x - pad / k, b.y - pad / k, w / k, h / k, x, y, w, h); ctx.restore();
+    if (!reduce) { const g = 4 * u + pulse * 8 * u; ctx.strokeStyle = `rgba(255,212,59,${0.55 * (1 - pulse)})`; ctx.lineWidth = 3 * u; rr(x - g, y - g, w + 2 * g, h + 2 * g, 9 * u); ctx.stroke(); }
+    const c = Math.min(w, h) * 0.32;
+    ctx.lineCap = 'round';
+    for (const [lw, col] of [[7 * u, 'rgba(0,0,0,.6)'], [3.5 * u, '#FFD43B']]) {
+      ctx.lineWidth = lw; ctx.strokeStyle = col; ctx.beginPath();
+      ctx.moveTo(x, y + c); ctx.lineTo(x, y); ctx.lineTo(x + c, y);
+      ctx.moveTo(x + w - c, y); ctx.lineTo(x + w, y); ctx.lineTo(x + w, y + c);
+      ctx.moveTo(x + w, y + h - c); ctx.lineTo(x + w, y + h); ctx.lineTo(x + w - c, y + h);
+      ctx.moveTo(x + c, y + h); ctx.lineTo(x, y + h); ctx.lineTo(x, y + h - c); ctx.stroke();
+    }
+    const r = 10 * u, bx = x + 2 * u, by = y + 2 * u;
+    ctx.fillStyle = '#FFD43B'; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 2 * u;
+    ctx.beginPath(); ctx.arc(bx, by, r, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#1b1b1b'; ctx.font = `800 ${12 * u}px Rubik, system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(i + 1, bx, by + 0.5 * u);
+  });
+  if (hits.length && !reduce && !document.hidden) raf = requestAnimationFrame(render);
+}
+function listHits() {
+  const box = $('hits'); box.innerHTML = '';
+  if (!img || busyNow) { box.innerHTML = `<p class="empty">${busyNow ? 'Suche läuft …' : 'Noch nichts gesucht.'}</p>`; return; }
+  if (!hits.length) { box.innerHTML = '<p class="empty">Kein roter 2×4-Stein gefunden. Tipp: näher heran, Teile ausbreiten, mehr Licht, oder die Mindest-Sicherheit senken.</p>'; return; }
+  hits.forEach((b, i) => {
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'hit' + (i === sel ? ' sel' : '');
+    btn.setAttribute('aria-label', `Treffer ${i + 1} heranzoomen`);
+    const c = document.createElement('canvas'); c.width = 220; c.height = 164;
+    const g = c.getContext('2d'), m = Math.max(b.w, b.h) * 0.35, sw = b.w + 2 * m, sh = b.h + 2 * m, f = Math.min(220 / sw, 164 / sh);
+    g.fillStyle = '#000'; g.fillRect(0, 0, 220, 164);
+    g.drawImage(img, b.x - m, b.y - m, sw, sh, (220 - sw * f) / 2, (164 - sh * f) / 2, sw * f, sh * f);
+    const sp = document.createElement('span'); const n = document.createElement('b'); n.textContent = '#' + (i + 1);
+    const p = document.createElement('em'); p.style.fontStyle = 'normal'; p.textContent = Math.round(b.s * 100) + ' %';
+    sp.append(n, p); btn.append(c, sp);
+    btn.addEventListener('click', () => { sel = sel === i ? -1 : i; update(); if (sel >= 0) $('stage').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }); });
+    box.append(btn);
+  });
+}
+
+cv.addEventListener('click', e => {
+  if (!img || !hits.length) return;
+  const r = cv.getBoundingClientRect(), v = view();
+  const px = v.x + (e.clientX - r.left) / r.width * v.w, py = v.y + (e.clientY - r.top) / r.height * v.h;
+  const i = hits.findIndex(b => px >= b.x - 8 && px <= b.x + b.w + 8 && py >= b.y - 8 && py <= b.y + b.h + 8);
+  sel = i >= 0 && i !== sel ? i : -1; update();
+});
+$('zoomout').addEventListener('click', () => { sel = -1; update(); });
+$('thr').addEventListener('input', () => { $('thrv').textContent = $('thr').value + ' %'; update(); });
+$('deep').addEventListener('change', () => { if (img && session && !busyNow) analyse(img); });
+for (const id of ['cam', 'pick']) $(id).addEventListener('change', async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = '';
+  if (!f || !session || busyNow) return;
+  try { img = await loadImage(f); $('src').textContent = 'Dein Foto'; await analyse(img); }
+  catch (err) { busy(true, 'Das Bild konnte nicht gelesen werden: ' + err.message); busyNow = false; }
+});
+const ro = new ResizeObserver(() => render()); ro.observe($('stage'));
+document.addEventListener('visibilitychange', () => render());
+
+(async () => {
+  try {
+    const wasm = await fetchBuf('ort-wasm-simd-threaded.wasm', 'Rechenkern laden', 0, 0.5);
+    ort.env.wasm.wasmBinary = wasm.buffer; ort.env.wasm.numThreads = 1; ort.env.wasm.proxy = false;
+    const pack = JSON.parse(new TextDecoder().decode(await fetchBuf('model.json', 'Modell laden', 0.5, 0.95)));
+    const bin = atob(pack.data), model = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) model[i] = bin.charCodeAt(i);
+    busy(true, 'Modell starten …', 0.97);
+    session = await ort.InferenceSession.create(model, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
+    img = await loadImage(new Blob([await fetchBuf('demo.jpg', 'Beispielbild laden', 0.97, 1)]));
+    await analyse(img);
+  } catch (err) {
+    console.error(err);
+    busy(true, 'Die Erkennung konnte nicht starten: ' + (err && err.message || err));
+  }
+})();
+}
+</script>
+</body>
+</html>

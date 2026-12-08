@@ -1,0 +1,389 @@
+// Synthetic pile generator: physics-dropped toy-brick piles, rendered with
+// randomized lighting / floors / cameras. Labels: visible bboxes of red 2x4 bricks.
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import * as CANNON from 'cannon-es';
+
+const P = 8, BH = 9.6, PH = 3.2, SR = 2.4, SH = 1.8, SEG = 14;
+
+// ---------- RNG ----------
+function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+let R = Math.random;
+const rnd = (a = 0, b = 1) => a + (b - a) * R();
+const ri = (a, b) => Math.floor(rnd(a, b + 1));
+const pick = a => a[Math.floor(R() * a.length)];
+function wpick(items) { let s = 0; for (const it of items) s += it[it.length - 1]; let r = R() * s; for (const it of items) { if ((r -= it[it.length - 1]) <= 0) return it; } return items[items.length - 1]; }
+
+// ---------- geometry ----------
+const box = (sx, sy, sz, x, y, z) => { const g = new THREE.BoxGeometry(sx, sy, sz); g.translate(x, y, z); return g; };
+const cyl = (rt, rb, h, x, y, z, seg = SEG) => { const g = new THREE.CylinderGeometry(rt, rb, h, seg); g.translate(x, y, z); return g; };
+function tube(ro, rin, h, x, y, z) {
+  const outer = new THREE.CylinderGeometry(ro, ro, h, SEG, 1, true); outer.translate(x, y + h / 2, z);
+  const inner = new THREE.CylinderGeometry(rin, rin, h, SEG, 1, true); inner.scale(-1, 1, 1); inner.translate(x, y + h / 2, z);
+  const ring = new THREE.RingGeometry(rin, ro, SEG); ring.rotateX(Math.PI / 2); ring.translate(x, y, z);
+  return [outer, inner, ring];
+}
+function addStuds(parts, w, l, top, zOff = 0, rows = null) {
+  for (let i = 0; i < w; i++) for (let j = 0; j < l; j++) {
+    if (rows && !rows.includes(j)) continue;
+    parts.push(cyl(SR, SR, SH, (i + 0.5 - w / 2) * P, top + SH / 2, (j + 0.5 - l / 2) * P + zOff));
+  }
+}
+function finish(parts) {
+  const flat = parts.flat().map(p => {
+    let q = p.index ? p.toNonIndexed() : p;
+    for (const k of Object.keys(q.attributes)) if (k !== 'position' && k !== 'normal') q.deleteAttribute(k);
+    return q;
+  });
+  const g = mergeGeometries(flat);
+  g.computeBoundingBox(); const c = new THREE.Vector3(); g.boundingBox.getCenter(c);
+  g.translate(-c.x, -c.y, -c.z); g.computeBoundingBox(); g.computeBoundingSphere();
+  return g;
+}
+function brick(w, l, h, studs = true) {
+  const X = w * P - 0.2, Z = l * P - 0.2, t = 1.2, top = 1.0, wall = h - top, parts = [];
+  parts.push(box(X, top, Z, 0, h - top / 2, 0));
+  parts.push(box(X, wall, t, 0, wall / 2, Z / 2 - t / 2), box(X, wall, t, 0, wall / 2, -Z / 2 + t / 2),
+    box(t, wall, Z - 2 * t, X / 2 - t / 2, wall / 2, 0), box(t, wall, Z - 2 * t, -X / 2 + t / 2, wall / 2, 0));
+  if (w >= 2 && l >= 2) { for (let i = 1; i < w; i++) for (let j = 1; j < l; j++) parts.push(tube(3.25, 2.4, wall, (i - w / 2) * P, 0, (j - l / 2) * P)); }
+  else if (Math.max(w, l) >= 2) {
+    const n = Math.max(w, l);
+    for (let k = 1; k < n; k++) parts.push(cyl(1.6, 1.6, wall, w > 1 ? (k - w / 2) * P : 0, wall / 2, l > 1 ? (k - l / 2) * P : 0, 8));
+  }
+  if (studs) addStuds(parts, w, l, h);
+  return finish(parts);
+}
+function slope(w, d) {
+  const D = d * P - 0.2, X = w * P - 0.2, s = new THREE.Shape();
+  s.moveTo(0, 0); s.lineTo(D, 0); s.lineTo(D, BH); s.lineTo(D - P + 0.1, BH); s.lineTo(0, 2.0); s.lineTo(0, 0);
+  const g = new THREE.ExtrudeGeometry(s, { depth: X, bevelEnabled: false });
+  g.rotateY(Math.PI / 2); g.translate(-X / 2, 0, D / 2);
+  const parts = [g];
+  for (let i = 0; i < w; i++) parts.push(cyl(SR, SR, SH, (i + 0.5 - w / 2) * P, BH + SH / 2, -D / 2 + P / 2 - 0.1));
+  return finish(parts);
+}
+function beam(n) {
+  const L = (n - 1) * P, r = 3.6, s = new THREE.Shape();
+  s.absarc(0, 0, r, Math.PI / 2, 3 * Math.PI / 2, false); s.lineTo(L, -r);
+  s.absarc(L, 0, r, -Math.PI / 2, Math.PI / 2, false); s.lineTo(0, r);
+  for (let i = 0; i < n; i++) { const h = new THREE.Path(); h.absarc(i * P, 0, 2.4, 0, Math.PI * 2, true); s.holes.push(h); }
+  return finish([new THREE.ExtrudeGeometry(s, { depth: 7.2, bevelEnabled: false, curveSegments: 6 })]);
+}
+function round(rad, h, studs) {
+  const parts = [cyl(rad, rad, h, 0, h / 2, 0, 20)];
+  if (studs === 1) parts.push(cyl(SR, SR, SH, 0, h + SH / 2, 0));
+  if (studs === 4) addStuds(parts, 2, 2, h);
+  return finish(parts);
+}
+function cone() { return finish([cyl(2.4, 3.9, BH, 0, BH / 2, 0, 18), cyl(SR, SR, SH, 0, BH + SH / 2, 0)]); }
+function tire() { const g = new THREE.TorusGeometry(8, 4, 8, 20); return finish([g]); }
+function bar() { return finish([cyl(1.6, 1.6, pick([16, 24, 32, 48]), 0, 0, 0, 8)]); }
+function headPiece() { return finish([cyl(4.8, 4.8, 8.5, 0, 4.25, 0, 18), cyl(3.0, 3.0, 1.6, 0, 9.3, 0, 12)]); }
+
+// [key, builder, weight]
+const CAT = [
+  ['b2x4', () => brick(2, 4, BH), 12],
+  ['b1x1', () => brick(1, 1, BH), 4], ['b1x2', () => brick(1, 2, BH), 6], ['b1x3', () => brick(1, 3, BH), 3],
+  ['b1x4', () => brick(1, 4, BH), 5], ['b1x6', () => brick(1, 6, BH), 3], ['b1x8', () => brick(1, 8, BH), 2],
+  ['b2x2', () => brick(2, 2, BH), 6], ['b2x3', () => brick(2, 3, BH), 9], ['b2x6', () => brick(2, 6, BH), 4],
+  ['b2x8', () => brick(2, 8, BH), 2], ['b2x10', () => brick(2, 10, BH), 1],
+  ['p1x1', () => brick(1, 1, PH), 3], ['p1x2', () => brick(1, 2, PH), 5], ['p1x3', () => brick(1, 3, PH), 2],
+  ['p1x4', () => brick(1, 4, PH), 4], ['p1x6', () => brick(1, 6, PH), 2], ['p1x8', () => brick(1, 8, PH), 1],
+  ['p2x2', () => brick(2, 2, PH), 4], ['p2x3', () => brick(2, 3, PH), 3], ['p2x4', () => brick(2, 4, PH), 6],
+  ['p2x6', () => brick(2, 6, PH), 3], ['p2x8', () => brick(2, 8, PH), 2], ['p4x4', () => brick(4, 4, PH), 2],
+  ['p4x6', () => brick(4, 6, PH), 2], ['p6x8', () => brick(6, 8, PH), 1],
+  ['t1x2', () => brick(1, 2, PH, false), 3], ['t1x4', () => brick(1, 4, PH, false), 2],
+  ['t2x2', () => brick(2, 2, PH, false), 3], ['t2x4', () => brick(2, 4, PH, false), 2],
+  ['s1x2', () => slope(1, 2), 3], ['s2x2', () => slope(2, 2), 3], ['s4x2', () => slope(4, 2), 2], ['s2x3', () => slope(2, 3), 2],
+  ['r1x1', () => round(3.9, BH, 1), 2], ['rp1x1', () => round(3.9, PH, 1), 2], ['r2x2', () => round(7.9, BH, 4), 2],
+  ['cone', cone, 1], ['beam5', () => beam(5), 2], ['beam7', () => beam(7), 1], ['beam9', () => beam(9), 1],
+  ['tire', tire, 1], ['bar', bar, 1], ['head', headPiece, 0.6],
+];
+const GEO = {};
+const geo = key => GEO[key] || (GEO[key] = CAT.find(c => c[0] === key)[1]());
+
+// ---------- colours (sRGB hex, weight) ----------
+const RED = 0xC91A09;
+// target reds: real photos show LEGO red as a saturated, slightly crimson red, renders drifted to orange
+const REDS = [[0xC91A09, 3], [0xD0101B, 3], [0xB40A14, 2], [0xE3141E, 2], [0xCC0A1E, 2]];
+const PAL = [
+  [0x05131D, 10], [0xF4F4F4, 7], [0xA0A5A9, 10], [0x6C6E68, 8], [0x0055BF, 6], [0xF2CD37, 6],
+  [0xE4CD9E, 4], [0x582A12, 4], [0x237841, 3], [0x720E0F, 2], [0xFE8A18, 3], [0xBBE90B, 2],
+  [0x0A3463, 2], [0x36AEBF, 2], [0x958A73, 2], [0x4B9F4A, 2], [0xFF698F, 1], [0xC870A0, 1],
+  [0xE4ADC8, 1], [0x923978, 1], [0xAC78BA, 1], [0xA0BCAC, 1], [0x9B9A5A, 1], [0x184632, 1],
+  [0xD09168, 1], [0xAA7D55, 1], [0x5A93DB, 2], [0xA95500, 1], [0xF8BB3D, 2], [0x9BA19D, 1], [0x078BC9, 1],
+];
+const HARD = [[0x720E0F, 5], [0xFE8A18, 4], [0xA95500, 3], [0xFF698F, 1], [0x582A12, 3], [0x923978, 1], [0xD09168, 1], [0xF8BB3D, 1], [0xE4ADC8, 1], [0xC870A0, 1]];
+const TRANS = [[0xEEEEEE, 3], [0xC91A09, 2], [0xF08F1C, 1], [0x0020A0, 1], [0xF5CD2F, 1], [0x84B68D, 1]];
+
+// ---------- renderer / scene ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environment = envTex;
+const camera = new THREE.PerspectiveCamera(50, 4 / 3, 5, 5000);
+const hemi = new THREE.HemisphereLight(0xffffff, 0x444444, 0.6); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 2); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); scene.add(sun, sun.target);
+const fill = new THREE.DirectionalLight(0xffffff, 0.5); scene.add(fill);
+const lamp = new THREE.PointLight(0xffffff, 0, 0, 2); scene.add(lamp);
+const floorMat = new THREE.MeshStandardMaterial({ roughness: 0.8 });
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(4000, 4000), floorMat);
+floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+const floorCanvas = document.createElement('canvas'); floorCanvas.width = floorCanvas.height = 512;
+const floorTex = new THREE.CanvasTexture(floorCanvas); floorTex.colorSpace = THREE.SRGBColorSpace;
+floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.anisotropy = 4; floorMat.map = floorTex;
+const idRT = new THREE.WebGLRenderTarget(16, 16);
+const post = document.createElement('canvas'); const pctx = post.getContext('2d', { willReadFrequently: true });
+
+const hsl = (h, s, l) => `hsl(${h},${s}%,${l}%)`;
+function paintFloor() {
+  const c = floorCanvas.getContext('2d'), S = 512;
+  const kind = wpick([['solid', 3], ['wood', 3], ['carpet', 2], ['tiles', 1], ['fabric', 2], ['dark', 1.5], ['play', 1], ['paper', 1.5]])[0];
+  let h = rnd(0, 360), s = rnd(0, 40), l = rnd(30, 85);
+  if (kind === 'wood') { h = rnd(20, 45); s = rnd(25, 60); l = rnd(25, 70); }
+  if (kind === 'dark') { l = rnd(4, 18); }
+  if (kind === 'play') { h = pick([120, 210, 0, 50, 280]); s = rnd(40, 80); l = rnd(35, 60); }
+  if (kind === 'paper') { s = rnd(0, 8); l = rnd(80, 96); }
+  // keep floors from being saturated red very often (would be an unfair confound)
+  if (h < 20 || h > 340) { if (R() < 0.7) h = rnd(30, 330); }
+  c.fillStyle = hsl(h, s, l); c.fillRect(0, 0, S, S);
+  if (kind === 'wood') {
+    for (let y = 0; y < S; y += 2) { const v = Math.sin(y * 0.05 + Math.sin(y * 0.013) * 4) * 8 + rnd(-3, 3); c.fillStyle = hsl(h, s, Math.max(5, l + v)); c.fillRect(0, y, S, 2); }
+    for (let k = 0; k < 6; k++) { c.fillStyle = 'rgba(0,0,0,0.25)'; c.fillRect(0, ri(0, S), S, 1); }
+  } else if (kind === 'carpet' || kind === 'fabric') {
+    const n = kind === 'carpet' ? 60000 : 25000;
+    for (let i = 0; i < n; i++) { c.fillStyle = hsl(h + rnd(-15, 15), s + rnd(-10, 10), l + rnd(-15, 15)); c.fillRect(rnd(0, S), rnd(0, S), kind === 'carpet' ? 2 : 3, kind === 'carpet' ? 2 : 1); }
+    if (kind === 'carpet' && R() < 0.4) for (let i = 0; i < 4000; i++) { c.fillStyle = hsl(rnd(0, 360), rnd(30, 80), rnd(30, 70)); c.fillRect(rnd(0, S), rnd(0, S), 2, 2); }
+  } else if (kind === 'tiles') {
+    const t = pick([64, 128, 256]); c.strokeStyle = hsl(h, s, l - 20); c.lineWidth = rnd(1, 5);
+    for (let x = 0; x <= S; x += t) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, S); c.stroke(); c.beginPath(); c.moveTo(0, x); c.lineTo(S, x); c.stroke(); }
+  }
+  const img = c.getImageData(0, 0, S, S), d = img.data, amp = rnd(2, 14);
+  for (let i = 0; i < d.length; i += 4) { const n = (R() - 0.5) * amp; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
+  c.putImageData(img, 0, 0);
+  floorTex.needsUpdate = true;
+  floorTex.repeat.set(rnd(2, 12), rnd(2, 12)); floorTex.rotation = rnd(0, Math.PI); floorTex.offset.set(R(), R());
+  floorMat.roughness = rnd(0.45, 1); floorMat.color.setRGB(1, 1, 1);
+}
+
+// ---------- pile ----------
+let pieces = []; // {key, mesh, mat}
+function clearPile() { for (const p of pieces) { scene.remove(p.mesh); p.mat.dispose(); } pieces = []; }
+
+let pileInBox = false;
+function buildPile() {
+  clearPile();
+  const inBox = R() < 0.4; pileInBox = inBox;
+  const N = inBox ? ri(110, 240) : ri(25, 190);
+  const layers = inBox ? rnd(3, 5) : rnd(0.5, 2.6);
+  let Rp = Math.sqrt(N * 330 / (Math.PI * layers)); // mm
+  let hx = 0, hz = 0;
+  if (inBox) { const A = N * 330 / layers, asp = rnd(1.1, 1.6); hx = Math.sqrt(A * asp) / 2; hz = hx / asp; Rp = Math.max(hx, hz); }
+  const keys = [];
+  const n24 = inBox ? ri(7, 14) : ri(3, 8);
+  for (let i = 0; i < n24; i++) keys.push('b2x4');
+  while (keys.length < N) keys.push(wpick(CAT)[0]);
+  // shuffle: otherwise every 2x4 spawns in the bottom layer and ends up buried
+  for (let i = keys.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [keys[i], keys[j]] = [keys[j], keys[i]]; }
+  // physics in cm
+  const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -981, 0) });
+  world.broadphase = new CANNON.SAPBroadphase(world); world.allowSleep = true;
+  world.defaultContactMaterial.friction = 0.35; world.defaultContactMaterial.restitution = 0.05;
+  world.solver.iterations = 6;
+  const ground = new CANNON.Body({ mass: 0, shape: new CANNON.Plane() });
+  ground.quaternion.setFromEuler(-Math.PI / 2, 0, 0); world.addBody(ground);
+  if (inBox) for (const [x, z, ex, ez] of [[hx, 0, 1, hz], [-hx, 0, 1, hz], [0, hz, hx, 1], [0, -hz, hx, 1]]) {
+    const w = new CANNON.Body({ mass: 0, shape: new CANNON.Box(new CANNON.Vec3(ex / 10 + 0.5, 15, ez / 10 + 0.5)) });
+    w.position.set((x + Math.sign(x) * 5) / 10, 15, (z + Math.sign(z) * 5) / 10); world.addBody(w);
+  }
+  const perLayer = Math.max(4, Math.floor((inBox ? 4 * hx * hz : Math.PI * Rp * Rp) / 900));
+  const bodies = [];
+  keys.forEach((key, i) => {
+    const g = geo(key), bb = g.boundingBox, sz = new THREE.Vector3(); bb.getSize(sz);
+    const he = new CANNON.Vec3(sz.x / 20, sz.y / 20, sz.z / 20);
+    const b = new CANNON.Body({ mass: Math.max(0.2, sz.x * sz.y * sz.z / 1000), shape: new CANNON.Box(he), linearDamping: 0.08, angularDamping: 0.15 });
+    b.sleepSpeedLimit = 0.6; b.sleepTimeLimit = 0.25;
+    const a = rnd(0, Math.PI * 2), r = Math.sqrt(R()) * Rp / 10;
+    const y = 1.5 + Math.floor(i / perLayer) * 2.6 + rnd(0, 1.2);
+    if (inBox) b.position.set(rnd(-hx, hx) * 0.085, y, rnd(-hz, hz) * 0.085); else b.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
+    // bias: most pieces land flat (studs up / down), some on their sides
+    const mode = R();
+    if (mode < 0.45) b.quaternion.setFromEuler(rnd(-0.3, 0.3), rnd(0, 6.28), rnd(-0.3, 0.3));
+    else if (mode < 0.6) b.quaternion.setFromEuler(Math.PI + rnd(-0.3, 0.3), rnd(0, 6.28), rnd(-0.3, 0.3));
+    else b.quaternion.setFromEuler(rnd(0, 6.28), rnd(0, 6.28), rnd(0, 6.28));
+    b.velocity.set(rnd(-5, 5), rnd(-10, 0), rnd(-5, 5));
+    world.addBody(b); bodies.push(b);
+  });
+  for (let s = 0; s < 600; s++) {
+    world.step(1 / 100);
+    if (s % 30 === 29 && bodies.every(b => b.sleepState === CANNON.Body.SLEEPING)) break;
+  }
+  keys.forEach((key, i) => {
+    const b = bodies[i];
+    const mat = new THREE.MeshPhysicalMaterial({ roughness: 0.3, clearcoat: 0.5, clearcoatRoughness: 0.2 });
+    const mesh = new THREE.Mesh(geo(key), mat);
+    mesh.position.set(b.position.x * 10, b.position.y * 10, b.position.z * 10);
+    mesh.quaternion.set(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w);
+    mesh.castShadow = mesh.receiveShadow = true;
+    scene.add(mesh);
+    pieces.push({ key, mesh, mat });
+  });
+  return Rp;
+}
+
+const LOOKALIKE = new Set(['b2x3', 'b1x4', 'b1x2', 'b2x2', 'b1x6', 'b2x6', 'p2x4', 'p2x3']);
+function colourPile() {
+  const redHeavy = R() < 0.15;
+  const idx24 = pieces.map((p, i) => p.key === 'b2x4' ? i : -1).filter(i => i >= 0);
+  // how many red 2x4 in this view
+  let k = R() < 0.12 ? 0 : Math.min(idx24.length, wpick([[1, 4], [2, 4], [3, 3], [4, 2], [5, 1], [6, 1]])[0]);
+  const shuffled = idx24.slice().sort(() => R() - 0.5), redSet = new Set(shuffled.slice(0, k));
+  const targets = [];
+  pieces.forEach((p, i) => {
+    let col, trans = false;
+    if (p.key === 'b2x4') {
+      if (redSet.has(i)) { col = wpick(REDS)[0]; targets.push(i); }
+      else col = R() < 0.45 ? wpick(HARD)[0] : wpick(PAL)[0];
+    } else {
+      // real photos: red 2x3 (seen from below), 1x4, 1x2 and 2x2 bricks are the usual mix-ups, so make them red often
+      const redP = LOOKALIKE.has(p.key) ? (redHeavy ? 0.6 : 0.3) : redHeavy ? 0.35 : 0.07;
+      if (R() < redP) col = wpick(REDS)[0];
+      else if (R() < 0.04) { col = wpick(TRANS)[0]; trans = true; }
+      else col = wpick(PAL)[0];
+      if (p.key.startsWith('beam') && R() < 0.7) col = pick([0x05131D, 0xA0A5A9, 0x6C6E68]);
+      if (p.key === 'tire') col = 0x1B1B1B;
+    }
+    setColour(p, col, trans);
+  });
+  return targets;
+}
+function setColour(p, col, trans = false) {
+  const m = p.mat, c = new THREE.Color(col);
+  const hs = {}; c.getHSL(hs);
+  c.setHSL((hs.h + rnd(-0.012, 0.006) + 1) % 1, THREE.MathUtils.clamp(hs.s + rnd(-0.06, 0.04), 0, 1), THREE.MathUtils.clamp(hs.l + rnd(-0.04, 0.04), 0, 1));
+  m.color.copy(c);
+  m.roughness = rnd(0.18, 0.5); m.clearcoat = rnd(0, 0.45); m.clearcoatRoughness = rnd(0.08, 0.4);
+  if (m.transparent !== trans) { m.transparent = trans; m.needsUpdate = true; }
+  m.opacity = trans ? rnd(0.45, 0.7) : 1;
+  p.colour = col; p.trans = trans;
+}
+// fraction of the object's projected bounding box that lies inside the frame
+const _v = new THREE.Vector3();
+function inFrame(mesh) {
+  const bb = mesh.geometry.boundingBox; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+  for (let i = 0; i < 8; i++) {
+    _v.set(i & 1 ? bb.max.x : bb.min.x, i & 2 ? bb.max.y : bb.min.y, i & 4 ? bb.max.z : bb.min.z).applyMatrix4(mesh.matrixWorld).project(camera);
+    if (_v.z > 1) return 0;
+    x0 = Math.min(x0, _v.x); x1 = Math.max(x1, _v.x); y0 = Math.min(y0, _v.y); y1 = Math.max(y1, _v.y);
+  }
+  const A = (x1 - x0) * (y1 - y0); if (A <= 0) return 0;
+  return Math.max(0, Math.min(x1, 1) - Math.max(x0, -1)) * Math.max(0, Math.min(y1, 1) - Math.max(y0, -1)) / A;
+}
+
+function setupView(Rp) {
+  const landscape = R() < 0.5;
+  const W = landscape ? 640 : 480, H = landscape ? 480 : 640;
+  renderer.setSize(W, H, false);
+  camera.aspect = W / H; camera.fov = rnd(38, 62); camera.updateProjectionMatrix();
+  // look at a point in the pile
+  const a = rnd(0, 6.28), r = Math.sqrt(R()) * Rp * 0.7;
+  const tgt = new THREE.Vector3(Math.cos(a) * r, rnd(0, 15), Math.sin(a) * r);
+  const elev = THREE.MathUtils.degToRad(pileInBox ? rnd(62, 89.5) : R() < 0.35 ? rnd(72, 89.5) : rnd(35, 72)), az = rnd(0, 6.28);
+  const viewH = rnd(110, Math.max(160, Math.min(650, Rp * 2.6)));
+  const dist = (viewH / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  camera.position.set(tgt.x + dist * Math.cos(elev) * Math.cos(az), tgt.y + dist * Math.sin(elev), tgt.z + dist * Math.cos(elev) * Math.sin(az));
+  camera.up.set(0, 1, 0); camera.lookAt(tgt);
+  camera.rotateZ(THREE.MathUtils.degToRad(rnd(-180, 180) * (elev > 1.2 ? 1 : 0.1)));
+  // lights
+  const warm = rnd(0, 1), tint = new THREE.Color().setRGB(1, 0.86 + 0.14 * (1 - warm) * 0.9, 0.68 + 0.32 * (1 - warm));
+  hemi.color.copy(tint); hemi.groundColor.setHSL(rnd(0, 1), rnd(0, 0.2), rnd(0.1, 0.4)); hemi.intensity = rnd(0.1, 0.8);
+  const se = THREE.MathUtils.degToRad(rnd(25, 88)), sa = rnd(0, 6.28);
+  sun.position.set(Math.cos(se) * Math.cos(sa) * 900, Math.sin(se) * 900, Math.cos(se) * Math.sin(sa) * 900);
+  sun.target.position.set(0, 0, 0); sun.color.copy(tint); sun.intensity = rnd(0.4, 2.4);
+  const sc = sun.shadow.camera, ext = Rp * 1.6 + 120; sc.left = sc.bottom = -ext; sc.right = sc.top = ext; sc.near = 100; sc.far = 2500; sc.updateProjectionMatrix();
+  sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.4;
+  fill.position.set(rnd(-1, 1) * 500, rnd(200, 800), rnd(-1, 1) * 500); fill.intensity = rnd(0, 0.8); fill.color.setHSL(rnd(0.05, 0.6), rnd(0, 0.3), 0.8);
+  lamp.intensity = R() < 0.25 ? rnd(2e4, 2e5) : 0; lamp.position.set(rnd(-300, 300), rnd(150, 500), rnd(-300, 300)); lamp.color.copy(tint);
+  scene.environmentIntensity = rnd(0.1, 0.75);
+  scene.background = new THREE.Color().setHSL(rnd(0, 1), rnd(0, 0.3), rnd(0.05, 0.8));
+  renderer.toneMapping = R() < 0.25 ? THREE.ACESFilmicToneMapping : THREE.NeutralToneMapping;
+  renderer.toneMappingExposure = rnd(0.55, 1.1);
+  return [W, H];
+}
+
+// ---------- ID pass for labels ----------
+const idMats = [];
+function idMat(i) { if (!idMats[i]) idMats[i] = new THREE.MeshBasicMaterial({ toneMapped: false, color: new THREE.Color().setRGB(((i + 1) & 255) / 255, ((i + 1) >> 8) / 255, 1, THREE.LinearSRGBColorSpace) }); return idMats[i]; }
+function idRender(W, H, only = -1) {
+  idRT.setSize(W, H);
+  const bg = scene.background, env = scene.environment;
+  scene.background = null; scene.environment = null; floor.visible = false;
+  pieces.forEach((p, i) => { p.mesh.material = idMat(i); p.mesh.visible = only < 0 || only === i; });
+  renderer.setRenderTarget(idRT); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scene, camera);
+  const buf = new Uint8Array(W * H * 4); renderer.readRenderTargetPixels(idRT, 0, 0, W, H, buf);
+  renderer.setRenderTarget(null);
+  pieces.forEach(p => { p.mesh.material = p.mat; p.mesh.visible = true; });
+  scene.background = bg; scene.environment = env; floor.visible = true;
+  return buf;
+}
+function stats(buf, W, H, ids) {
+  const want = new Map(ids.map(i => [i + 1, { n: 0, x0: 1e9, y0: 1e9, x1: -1, y1: -1 }]));
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const o = (y * W + x) * 4; if (buf[o + 2] !== 255) continue;
+    const s = want.get(buf[o] + (buf[o + 1] << 8)); if (!s) continue;
+    const yy = H - 1 - y; s.n++; if (x < s.x0) s.x0 = x; if (x > s.x1) s.x1 = x; if (yy < s.y0) s.y0 = yy; if (yy > s.y1) s.y1 = yy;
+  }
+  return want;
+}
+
+function postprocess(W, H) {
+  post.width = W; post.height = H;
+  const blur = R() < 0.5 ? 0 : rnd(0, 1.3);
+  pctx.filter = `blur(${blur.toFixed(2)}px) brightness(${rnd(0.85, 1.15).toFixed(2)}) contrast(${rnd(0.85, 1.15).toFixed(2)}) saturate(${rnd(0.85, 1.2).toFixed(2)})`;
+  pctx.drawImage(renderer.domElement, 0, 0); pctx.filter = 'none';
+  const sig = rnd(0, 9);
+  if (sig > 1) {
+    const img = pctx.getImageData(0, 0, W, H), d = img.data;
+    for (let i = 0; i < d.length; i += 4) { const n = (R() + R() + R() - 1.5) * sig; d[i] += n + (R() - 0.5) * sig * 0.6; d[i + 1] += n; d[i + 2] += n + (R() - 0.5) * sig * 0.6; }
+    pctx.putImageData(img, 0, 0);
+  }
+  return post.toDataURL('image/jpeg', rnd(0.6, 0.95));
+}
+
+window.genPile = function (seed, views = 4) {
+  R = mulberry32(seed);
+  const t0 = performance.now();
+  const Rp = buildPile();
+  const tPhys = performance.now() - t0;
+  const out = [];
+  for (let v = 0; v < views; v++) {
+    const targets = colourPile();
+    paintFloor();
+    const [W, H] = setupView(Rp);
+    scene.updateMatrixWorld(true);
+    const labels = []; let recoloured = 0;
+    if (targets.length) {
+      const all = stats(idRender(W, H), W, H, targets);
+      for (const t of targets) {
+        const s = all.get(t + 1); if (s.n === 0) continue;
+        const solo = stats(idRender(W, H, t), W, H, [t]).get(t + 1);
+        const vis = s.n / Math.max(1, solo.n), fr = inFrame(pieces[t].mesh);
+        if (vis >= 0.5 && fr >= 0.6 && s.n >= 40) {
+          labels.push([0, (s.x0 + s.x1 + 1) / 2 / W, (s.y0 + s.y1 + 1) / 2 / H, (s.x1 - s.x0 + 1) / W, (s.y1 - s.y0 + 1) / H, +vis.toFixed(2)]);
+        } else { // not clearly a visible red 2x4: make it another colour so the image has no unlabeled red 2x4
+          setColour(pieces[t], R() < 0.5 ? wpick(HARD)[0] : wpick(PAL)[0]); recoloured++;
+        }
+      }
+    }
+    renderer.render(scene, camera);
+    const jpg = postprocess(W, H);
+    out.push({ jpg, labels, W, H, nTargets: targets.length, recoloured });
+  }
+  return { inBox: pileInBox, views: out, n: pieces.length, tPhys, tTotal: performance.now() - t0 };
+};
+window.ready = true;

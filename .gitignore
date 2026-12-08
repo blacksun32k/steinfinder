@@ -1,0 +1,6 @@
+.venv/
+node_modules/
+work/
+*.pt
+!weights/*.pt
+__pycache__/
