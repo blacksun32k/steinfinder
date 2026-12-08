@@ -4,14 +4,24 @@ Ziel: Du gibst eine Bauanleitung oder eine Setnummer ein, hältst die Handykamer
 und die App markiert **live im Kamerabild** die Teile, die du brauchst. Egal ob im Haufen, in einer vollen Kiste
 oder ausgebreitet, auch wenn sich die Kamera bewegt.
 
-Aktueller Stand: Machbarkeitstest mit einem Teil, dem **roten 2×4-Stein**, auf einzelnen Fotos.
-Das Modell aus Runde 2 liegt in `weights/rot2x4_v2.pt`.
-- Auf gerenderten Prüfbildern: mAP50 0,78.
-- Auf 6 echten Handyfotos (volle Kiste und Teppich), bei 50 % Mindest-Sicherheit: 20 Markierungen, davon 13 richtig, 5 falsch, 2 unklar.
-  Falsch markiert werden vor allem rote 2×3-Steine von unten sowie rote 1×4- und 1×2-Steine.
+Aktueller Stand: Machbarkeitstest mit einem Teil, dem **roten 2×4-Stein**, im Live-Kamerabild und auf Fotos.
+Das Modell aus Runde 3 liegt in `weights/rot2x4_v3.pt`, das aus Runde 2 in `weights/rot2x4_v2.pt`.
+
+Test auf 6 echten Handyfotos (volle Kiste und Teppich), Foto-Modus, 50 % Mindest-Sicherheit,
+beide Modelle nach denselben Regeln gezählt („unklar“: Stein von der Seite, 1×4 oder 2×4 nicht zu unterscheiden):
+
+| Modell | Markierungen | richtig | falsch | unklar |
+|---|---|---|---|---|
+| Runde 2 | 20 | 14 | 3 | 3 |
+| Runde 3 | 14 | 12 | 1 | 1 |
+
+- Runde 3 findet den roten 2×4 mit Noppen nach oben auf dem Teppich (73 %), den Runde 2 übersah.
+- Runde 3 übersieht in der vollen Kiste 3 Steine, die Runde 2 fand (Werte 23 bis 43 %).
+- Falsch markiert werden noch rote 2×3-Steine von unten (2 Röhren statt 3).
+- Gerenderte Prüfbilder (mAP50): volle Kisten aus Runde 3 0,65 (Runde 2: 0,57), lockere Haufen 0,72 (Runde 2: 0,78).
 
 Fahrplan:
-1. Live-Version mit dem roten 2×4 (Kamera-Livebild, läuft im Handy-Browser über GitHub Pages).
+1. Live-Version mit dem roten 2×4 (Kamera-Livebild, läuft im Handy-Browser über GitHub Pages). Gebaut, Messung am Handy offen.
 2. 10 bis 20 häufige Teile in allen Farben: erst „wo ist ein Teil?", dann „welches Teil, welche Farbe?".
 3. Set-Modus: Setnummer eingeben, Teileliste von Rebrickable, nur diese Teile werden markiert.
 4. Katalog Schritt für Schritt erweitern, mit echter Teilegeometrie aus der LDraw-Bibliothek.
@@ -72,7 +82,7 @@ Kontrolle (zeichnet die Markierungen ein): `python tools/sheet.py work/data/imag
 ```bash
 python tools/train.py --data work/data --name v1 --epochs 40
 # weitertrainieren auf neuen Daten:
-python tools/train.py --data work/data2 --name v3 --init weights/rot2x4_v2.pt --epochs 30
+python tools/train.py --data work/data3 --name v4 --init weights/rot2x4_v3.pt --epochs 30
 ```
 
 Ergebnisse stehen in `work/runs/<name>/`. Wichtigste Zahl ist `metrics/mAP50(B)` in `results.csv`.

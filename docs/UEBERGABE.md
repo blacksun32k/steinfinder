@@ -10,21 +10,37 @@ Live-Erkennung ist der Kern. Der Besitzer schreibt Deutsch: bitte auf Deutsch an
 
 ## Stand
 
-- Ein Teil: roter 2×4-Stein. Modell aus Runde 2 in `weights/rot2x4_v2.pt`, als ONNX in `app/model.json`.
-- Die App in `app/` arbeitet mit einzelnen Fotos (ganzes Bild plus 4 Ausschnitte), Standard-Schwelle 50 %.
-  Eine Kopie läuft als Claude-Artifact, dort ist die Kamera gesperrt, deshalb kein Livebild.
-- Test auf 6 echten Handyfotos (volle Kiste, Teppich), bei 50 %: 20 Markierungen, 13 richtig, 5 falsch, 2 unklar.
-  - Gut: freiliegende rote 2×4, auch mit der Unterseite nach oben (85–92 %).
-  - Falsch: rote 2×3 von unten (2 Röhren statt 3), rote 1×4 und 1×2, Teile hinter der durchsichtigen Kiste.
-  - Übersehen: ein großer roter 2×4 mit Noppen nach oben, schräg von der Seite, auf Teppich (Wert unter 0,1).
+- Ein Teil: roter 2×4-Stein. Modell aus Runde 3 in `weights/rot2x4_v3.pt`, als ONNX in `app/model.json`.
+  Runde 2 bleibt als `weights/rot2x4_v2.pt` zum Vergleich.
+- Die App in `app/` zeigt das Live-Kamerabild mit Markierungen (siehe README „App“) und kann einzelne Fotos
+  gründlich durchsuchen (ganzes Bild plus 4 Ausschnitte). Standard-Schwelle 50 %.
+  Eine Kopie läuft als Claude-Artifact, dort ist die Kamera gesperrt, deshalb dort nur der Foto-Modus.
+- Test auf 6 echten Handyfotos (volle Kiste, Teppich), Foto-Modus bei 50 %, beide Modelle nach denselben Regeln gezählt:
+  - Runde 2: 20 Markierungen, 14 richtig, 3 falsch, 3 unklar.
+  - Runde 3: 14 Markierungen, 12 richtig, 1 falsch, 1 unklar.
+  - „Unklar“ heißt: Stein liegt auf der Seite, 1×4 oder 2×4 ist nicht zu unterscheiden.
+  - Neu gefunden: der große rote 2×4 mit Noppen nach oben, schräg auf Teppich (Runde 2 unter 0,1, Runde 3 0,73).
+  - Noch falsch: rote 2×3 von unten (2 Röhren statt 3).
+  - Neu übersehen: 3 Steine in der vollen Kiste, die Runde 2 fand (Runde 3: 0,23 bis 0,43).
   - Die Fotos gehören dem Besitzer und liegen nicht im Repository. Für Tests lokal nach `work/real/` legen
     und `python tools/realtest.py <model.onnx> work/real/out <fotos...>` laufen lassen.
-- Runde 3 lief zuletzt in der Cloud. Generator-Änderungen dafür sind schon in `gen/scene.js`:
+- Gerenderte Prüfbilder (mAP50):
+
+  | Modell | Kisten-Daten (Runde 3) | Haufen-Daten (Runde 2) |
+  |---|---|---|
+  | Runde 2 | 0,57 | 0,78 |
+  | Runde 3 | 0,65 | 0,72 |
+- Runde 3 lief in der Cloud auf der CPU und stoppte nach 14 Epochen am Zeitlimit, mAP50 stieg da noch.
+  Generator-Änderungen dafür sind in `gen/scene.js`:
   - Zielrot aus mehreren echten Rottönen (`REDS`), weniger ACES-Tonemapping (das schob Rot nach Orange).
   - Fehler behoben: Alle 2×4 wurden zuerst gespawnt und lagen deshalb immer ganz unten im Haufen.
   - 40 % der Haufen sind dicht gepackte Kisten (`inBox`), von oben fotografiert.
   - Verwechsler (2×3, 1×4, 1×2, 2×2, 2×4-Platten …) sind oft rot (`LOOKALIKE`).
-  - Wenn Runde 3 besser ist als Runde 2, kommt `weights/rot2x4_v3.pt` als eigener Commit dazu.
+- Nächster Trainingsschritt: von Runde 3 aus auf den Bildern von Runde 2 und 3 zusammen weitertrainieren,
+  damit die lockeren Haufen nicht schlechter werden. Läuft gerade in der Cloud (`v3b`, 2 Stunden).
+  Die Daten liegen nur in der Cloud (`work/` ist nicht im Repository), die von Runde 2 stammen noch vom alten Generator.
+  Auf der RTX 2070 geht es viel schneller: mit `GPU=1` zwei Sätze mit dem aktuellen Generator rendern
+  (z. B. Seeds 1–600 und 5001–5600), zusammenlegen und mit `--init weights/rot2x4_v3.pt` trainieren.
 
 ## Einrichten auf dem Desktop (Windows 11, RTX 2070 mit 8 GB)
 
@@ -34,7 +50,7 @@ Live-Erkennung ist der Kern. Der Besitzer schreibt Deutsch: bitte auf Deutsch an
 - Die Befehle in der README sind für bash. In PowerShell: `.venv\Scripts\activate`,
   Umgebungsvariablen als `$env:GPU="1"; node run.cjs ../work/data4 1 600 4 6`.
 - Mit `GPU=1` rendert der Generator auf der Grafikkarte, dabei öffnet sich ein Browserfenster.
-- Training: `python tools/train.py --data work/data3 --name v3 --init weights/rot2x4_v2.pt --epochs 40`.
+- Training: `python tools/train.py --data work/data3 --name v4 --init weights/rot2x4_v3.pt --epochs 40`.
   Auf der RTX 2070 geht auch `--batch 32` und ein größeres Modell (z. B. `--init yolo11s.pt`).
 
 ## Nächste Schritte (Fahrplan)
