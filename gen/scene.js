@@ -124,12 +124,14 @@ const DISTRACT = CAT.filter(c => !SHAPES.includes(c[0]));
 // Stufe 2, mode 'set': parts of a real set from LDraw (tools/ldraw2mesh.py -> gen/ldraw/*.bin, not in git).
 // First set: 71780 (only the larger parts are targets; mirror-image wedges share one class because training flips images)
 const SET_CLASSES = [['28324'], ['23448'], ['3031'], ['3020'], ['3710'], ['43719'], ['6564', '6565'], ['66955'], ['93606'],
-  ['93273'], ['15068'], ['26599'], ['17485'], ['99206'], ['37352'], ['22885']];
+  ['93273'], ['15068'], ['26599'], ['17485'], ['99206'], ['37352'], ['22885'],
+  // stage set2: medium parts
+  ['28802'], ['76919'], ['21459'], ['15461'], ['3829c01'], ['32952'], ['32064'], ['62462'], ['11477'], ['61409'], ['3023'], ['99780']];
 const SET_KEYS = SET_CLASSES.flat().map(k => 'ld' + k);
-const SET_SMALL = ['3023', '4073', '3673', '32556', '4519', '6553', '99780', '28802', '30383', '11477', '61409', '2432', '2412b',
-  '44861', '4085c', '18654', '15461', '32064', '3829c01', '32952', '21459', '76919', '62462'].map(k => 'ld' + k);
+const SET_SMALL = ['4073', '3673', '32556', '4519', '6553', '30383', '2432', '2412b', '44861', '4085c', '18654']
+  .map(k => 'ld' + k).filter(k => !SET_CLASSES.flat().includes(k.slice(2)));
 // hand-built pieces with the same shape as a set target must not appear unlabelled
-const SET_DISTRACT = CAT.filter(c => !['p1x4', 'p2x4', 'p4x4', 'r2x2'].includes(c[0]));
+const SET_DISTRACT = CAT.filter(c => !['p1x2', 'p1x4', 'p2x4', 'p4x4', 'r2x2'].includes(c[0]));
 const LGEO = {}, MODE_HINT = true;
 try {
   const index = await (await fetch('ldraw/index.json')).json();
@@ -339,6 +341,7 @@ function colourAll() {
     if (p.key === 'tire') col = 0x1B1B1B;
     setColour(p, col, trans);
     if (p.key === 'ld23448') setColour(p, wpick(TRANS)[0], true);   // windscreens are always transparent
+    if ((p.key === 'ld76919' || p.key === 'ld21459') && R() < 0.5) { setColour(p, pick([0xAA7F2E, 0xB08A3C, 0x9C7428])); p.mat.metalness = rnd(0.4, 0.8); }
     if (isTarget(p.key)) targets.push(i);
   });
   return targets;
@@ -374,7 +377,7 @@ function setColour(p, col, trans = false) {
   const hs = {}; c.getHSL(hs);
   c.setHSL((hs.h + rnd(-0.012, 0.006) + 1) % 1, THREE.MathUtils.clamp(hs.s + rnd(-0.06, 0.04), 0, 1), THREE.MathUtils.clamp(hs.l + rnd(-0.04, 0.04), 0, 1));
   m.color.copy(c);
-  m.roughness = rnd(0.18, 0.5); m.clearcoat = rnd(0, 0.45); m.clearcoatRoughness = rnd(0.08, 0.4);
+  m.metalness = 0; m.roughness = rnd(0.18, 0.5); m.clearcoat = rnd(0, 0.45); m.clearcoatRoughness = rnd(0.08, 0.4);
   if (m.transparent !== trans) { m.transparent = trans; m.needsUpdate = true; }
   m.opacity = trans ? rnd(0.45, 0.7) : 1;
   p.colour = col; p.trans = trans;

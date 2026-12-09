@@ -85,6 +85,11 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red)}
 .prow{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
 .prow .btn{min-height:44px;font-size:15px}
 .setonly{display:none}body.setmode .setonly{display:block}
+.cntonly{display:none!important}body.setmode .cntonly{display:inline-flex!important}
+.livebar .btn[aria-pressed=true]{background:#2f9e44;color:#fff}
+.toast{position:absolute;left:50%;top:48px;transform:translateX(-50%);display:none;align-items:center;gap:12px;max-width:calc(100% - 20px);background:rgba(0,0,0,.82);color:#fff;border-radius:14px;padding:8px 8px 8px 14px;font:600 16px Rubik,system-ui,sans-serif;line-height:1.3}
+.toast.on{display:flex}.toast.ok{box-shadow:inset 0 0 0 3px #2f9e44}.toast.warn{box-shadow:inset 0 0 0 3px #FFD43B}
+.toast button{min-height:44px;border:0;border-radius:10px;padding:0 12px;font:600 15px Rubik,system-ui,sans-serif;background:#fff;color:#1b1b1b;cursor:pointer;flex:none}
 @media(max-width:600px){.set{grid-template-columns:minmax(0,1fr)}.btn{flex:1 1 100%;justify-content:center}.want svg{width:50px;height:32px}}
 @media(prefers-reduced-motion:reduce){.bar i{transition:none}}
 </style>
@@ -112,8 +117,10 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red)}
       <div class="stats" id="stats" aria-live="off"></div>
       <div class="livebar">
         <button class="btn main" id="freeze" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 5v14M15 5v14"/></svg>Anhalten</button>
+        <button class="btn cntonly" id="countbtn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>Zählen</button>
         <button class="btn" id="stop" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>Beenden</button>
       </div>
+      <div class="toast" id="toast" role="status" aria-live="polite"><span id="toasttxt"></span><button type="button" id="undo">Rückgängig</button></div>
       <button class="btn small zoomout" id="zoomout" type="button">Ganzes Bild</button>
       <div class="busy on" id="busy"><div><div id="busytxt">Erkennung wird geladen …</div><div class="bar"><i id="busybar"></i></div></div></div>
     </div>
@@ -122,6 +129,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red)}
 
   <div class="actions">
     <button class="btn main" id="golive" type="button" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/></svg>Live-Kamera</button>
+    <button class="btn cntonly" id="gocount" type="button" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11V6a1.5 1.5 0 0 1 3 0v4M10 10V4.5a1.5 1.5 0 0 1 3 0V10M13 10V5.5a1.5 1.5 0 0 1 3 0V11M16 11V8.5a1.5 1.5 0 0 1 3 0V14a7 7 0 0 1-7 7h-1a6 6 0 0 1-5-2.7L3.5 14a1.5 1.5 0 0 1 2.4-1.8L7 13.5"/></svg>Gefundene Teile zählen</button>
     <label class="btn" for="cam" id="camlbl"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="4"/></svg>Foto aufnehmen</label>
     <input type="file" id="cam" accept="image/*" capture="environment">
     <label class="btn" for="pick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>Bild wählen</label>
@@ -130,7 +138,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red)}
 
   <section class="parts" id="parts" aria-labelledby="ph">
     <div class="prow"><h2 id="ph">Teileliste <span id="pcount"></span></h2><button class="btn" type="button" id="preset">Alles zurücksetzen</button></div>
-    <p class="empty" style="margin-bottom:10px">Gesucht werden die größeren Teile. Was du gefunden hast, hakst du ab: Dann wird es nicht mehr markiert. Pins, Clips und andere Kleinteile kommen später. Markiert wird erst ab 65 % Sicherheit, die Scheibe ab 85 %, auch wenn der Regler niedriger steht.</p>
+    <p class="empty" style="margin-bottom:10px">Gesucht werden die größeren Teile. Was du gefunden hast, hakst du ab, entweder hier per Tipp oder mit „Gefundene Teile zählen“: jedes Teil kurz nah vor die Kamera halten. Abgehakte Teile werden nicht mehr markiert. Pins, Clips und andere Kleinteile kommen später. Markiert wird erst ab 65 % Sicherheit, die Scheibe ab 85 %, auch wenn der Regler niedriger steht.</p>
     <ul class="plist" id="plist"></ul>
   </section>
 
@@ -171,7 +179,7 @@ let backend = 'WASM', gpuFailed = false;
 const S = 512, MIN = 0.08;
 const $ = id => document.getElementById(id);
 // ---------- what to search: the red 2x4 model, or a set (multi-class model + parts list) ----------
-const COL = { black: '#212121', trans: 'rgba(150,105,60,.55)', orange: '#F8BB3D', red: '#C91A09', grey: '#A0A5A9', tan: '#E4CD9E' };
+const COL = { black: '#212121', trans: 'rgba(150,105,60,.55)', orange: '#F8BB3D', red: '#C91A09', grey: '#A0A5A9', tan: '#E4CD9E', brown: '#582A12', gold: 'linear-gradient(135deg,#7a5a1e,#d9b45a 55%,#8c6a26)' };
 // [part no, name, colour name, colour key, quantity, short tag, optional own minimum score]; order = model classes
 // minS: the set model was trained on renders only and labels unknown parts as set parts, so it needs more certainty
 // (phone test 9.12.2026: at 50 % nearly every hit in real piles was wrong)
@@ -192,6 +200,18 @@ const SET71780 = { no: '71780', title: 'Set 71780', sub: 'Kais Ninja-Rennwagen E
   ['99206', 'Platte 2×2 mit seitlichen Noppen', 'Rot', 'red', 4, 'Platte 2×2 seitl.'],
   ['37352', 'Bogen 1×2', 'Rot', 'red', 4, 'Bogen 1×2'],
   ['22885', 'Stein 1×2×1⅔ mit seitlichen Noppen', 'Beige', 'tan', 2, 'Stein seitl.'],
+  ['28802', 'Halter 1×2 – 1×4, abgerundet', 'Schwarz', 'black', 2, 'Halter 1×4'],
+  ['76919', 'Klinge, gezackt', 'Perlgold', 'gold', 2, 'Klinge'],
+  ['21459', 'Katana-Schwert', 'Perlgold', 'gold', 3, 'Katana'],
+  ['15461', 'Technic-Verbinder 3L mit 2 Pins', 'Rotbraun', 'brown', 2, 'Verbinder 3L'],
+  ['3829c01', 'Lenkrad mit Ständer', 'Rot', 'red', 1, 'Lenkrad'],
+  ['32952', 'Stein 1×1×1⅔ mit seitlichen Noppen', 'Schwarz', 'black', 2, 'Stein 1×1 seitl.'],
+  ['32064', 'Technic-Stein 1×2 mit Achsloch', 'Rot', 'red', 1, 'Technikstein'],
+  ['62462', 'Technic-Rundverbinder 2L', 'Schwarz', 'black', 2, 'Rundverbinder'],
+  ['11477', 'Bogen 2×1', 'Schwarz', 'black', 2, 'Bogen 2×1'],
+  ['61409', 'Schräge 2×1 mit Gitter', 'Schwarz', 'black', 2, 'Gitterschräge'],
+  ['3023', 'Platte 1×2', 'Rotbraun', 'brown', 2, 'Platte 1×2'],
+  ['99780', 'Winkel 1×2 – 1×2, umgedreht', 'Schwarz', 'black', 1, 'Winkel 1×2'],
 ] };
 const MODES = { red: { file: 'model.json' }, '71780': { file: 'model_71780.json', set: SET71780 } };
 let mode = localStorage.getItem('sf_mode') === '71780' ? '71780' : 'red';
@@ -216,6 +236,8 @@ const COLTEST = {
   black: (h, s, v) => v < 0.3 && s < 0.5, red: (h, s, v) => (h < 16 || h > 340) && s > 0.45 && v > 0.22,
   orange: (h, s, v) => h >= 28 && h <= 55 && s > 0.4 && v > 0.5, grey: (h, s, v) => s < 0.18 && v > 0.35 && v < 0.92,
   tan: (h, s, v) => h >= 25 && h <= 58 && s >= 0.12 && s <= 0.5 && v > 0.5, trans: () => true,
+  brown: (h, s, v) => (h < 40 || h > 345) && s > 0.3 && v > 0.1 && v < 0.55,
+  gold: (h, s, v) => h >= 25 && h <= 60 && s > 0.25 && v > 0.25,
 };
 function colourOk(d, cx, cy, w, h, key) {
   if (key === 'trans') return true;
@@ -364,6 +386,7 @@ function render(t = performance.now()) {
   ctx.drawImage(img, v.x, v.y, v.w, v.h, 0, 0, cv.width, cv.height);
   if (hits.length) { ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(0, 0, cv.width, cv.height); }
   const pulse = reduce ? 0.5 : (Math.sin(t / 260) + 1) / 2;
+  tagBoxes = [];
   hits.forEach((b, i) => {
     const pad = 5 * u, x = (b.x - v.x) * k - pad, y = (b.y - v.y) * k - pad, w = b.w * k + 2 * pad, h = b.h * k + 2 * pad;
     ctx.save(); rr(x, y, w, h, 6 * u); ctx.clip();
@@ -373,6 +396,7 @@ function render(t = performance.now()) {
   if (hits.length && !reduce && !document.hidden) raf = requestAnimationFrame(render);
 }
 // yellow target brackets with a pulsing halo and a numbered badge
+let tagBoxes = [];
 function marker(g, x, y, w, h, label, u, pulse, alpha = 1, tag = '') {
   g.save(); g.globalAlpha = alpha;
   if (!reduce) { const q = 4 * u + pulse * 8 * u; g.strokeStyle = `rgba(255,212,59,${0.55 * (1 - pulse)})`; g.lineWidth = 3 * u; g.beginPath(); g.roundRect(x - q, y - q, w + 2 * q, h + 2 * q, 9 * u); g.stroke(); }
@@ -392,7 +416,9 @@ function marker(g, x, y, w, h, label, u, pulse, alpha = 1, tag = '') {
   g.fillText(label, bx, by + 0.5 * u);
   if (tag) { // part name under the brackets (set mode)
     g.font = `600 ${10 * u}px Rubik, system-ui, sans-serif`; g.textAlign = 'left'; g.textBaseline = 'top';
-    const tw = g.measureText(tag).width + 8 * u, tx = Math.max(0, x), ty = y + h + 3 * u;
+    const tw = g.measureText(tag).width + 8 * u, th = 15 * u, tx = Math.max(0, x); let ty = y + h + 3 * u;
+    for (let n = 0; n < 4 && tagBoxes.some(b => tx < b[0] + b[2] && tx + tw > b[0] && ty < b[1] + b[3] && ty + th > b[1]); n++) ty += th + 2 * u;
+    tagBoxes.push([tx, ty, tw, th]);
     g.fillStyle = 'rgba(0,0,0,.72)'; g.beginPath(); g.roundRect(tx, ty, tw, 15 * u, 4 * u); g.fill();
     g.fillStyle = '#FFD43B'; g.fillText(tag, tx + 4 * u, ty + 2.5 * u);
   }
@@ -446,7 +472,9 @@ function drawLive(t = performance.now()) {
     if (ov.width !== w || ov.height !== h) { ov.width = w; ov.height = h; }
     octx.clearRect(0, 0, w, h);
     const k = w / vw, u = w / 400, pulse = reduce ? 0.5 : (Math.sin(t / 260) + 1) / 2, pad = 5 * u;
+    if (live.count) { drawCount(t, w, h, k, u, pulse, pad); live.raf = requestAnimationFrame(drawLive); return; }
     const vis = shown(t);
+    tagBoxes = [];
     for (const tr of vis) {
       if (!tr.id) tr.id = ++live.nextId;
       const age = t - tr.last, alpha = age < 250 ? 1 : Math.max(0.25, 1 - (age - 250) / (LIVE.KEEP_MS - 250));
@@ -458,6 +486,74 @@ function drawLive(t = performance.now()) {
   }
   live.raf = requestAnimationFrame(drawLive);
 }
+// ---------- counting: hold a found part in front of the camera ----------
+const COUNT = { HOLD_MS: 900, GONE_MS: 700, MIN_AREA: 0.025, CENTER: 0.3 };
+function countPick(t) {
+  const W = video.videoWidth, H = video.videoHeight, thr = Math.max(0.5, $('thr').value / 100);
+  let best = null, ba = 0;
+  for (const tr of live.tracks) {
+    if (t - tr.last > 350 || tr.s < thrFor(tr.c, thr) || tr.hits < 2) continue;
+    const cx = tr.x + tr.w / 2, cy = tr.y + tr.h / 2;
+    if (Math.abs(cx - W / 2) > W * COUNT.CENTER || Math.abs(cy - H / 2) > H * COUNT.CENTER) continue;
+    const a = tr.w * tr.h / (W * H); if (a < COUNT.MIN_AREA) continue;
+    if (a > ba) { ba = a; best = tr; }
+  }
+  return best;
+}
+let toastTimer = 0, undoFn = null;
+function toast(msg, kind, undo) {
+  $('toasttxt').textContent = msg; undoFn = undo || null; $('undo').style.display = undo ? '' : 'none';
+  const el = $('toast'); el.className = 'toast on ' + kind;
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.className = 'toast'; undoFn = null; }, undo ? 6000 : 3500);
+}
+$('undo').addEventListener('click', () => { if (undoFn) undoFn(); undoFn = null; $('toast').className = 'toast'; });
+function countPart(ci) {
+  const st = curSet(), p = st && st.parts[ci]; if (!p) return;
+  const q = p[4], n = Math.min(found[ci] || 0, q);
+  if (n >= q) { toast(`${p[5]}: schon alle ${q} gefunden. Wird nicht mehr gebraucht.`, 'warn'); try { navigator.vibrate && navigator.vibrate([60, 60, 60]); } catch (e) {} return; }
+  found[ci] = n + 1; saveFound(); renderParts();
+  try { navigator.vibrate && navigator.vibrate(90); } catch (e) {}
+  toast(`${p[5]} gezählt: ${n + 1} von ${q}${n + 1 >= q ? ' ✓ komplett' : ''}`, 'ok', () => { found[ci] = n; saveFound(); renderParts(); toast(`${p[5]}: wieder ${n} von ${q}`, 'warn'); });
+}
+function drawCount(t, w, h, k, u, pulse, pad) {
+  const c = live.cnt, tr = countPick(t);
+  if (!tr) { if (!c.gone) c.gone = t; if (t - c.gone > COUNT.GONE_MS) c.armed = true; c.tr = null; }
+  else {
+    c.gone = 0;
+    if (tr.c !== c.lastC) c.armed = true; // a different part may be counted right away
+    if (tr !== c.tr) { c.tr = tr; c.since = t; }
+    if (c.armed && t - c.since >= COUNT.HOLD_MS) { c.armed = false; c.lastC = tr.c; countPart(tr.c); }
+  }
+  // guide: the middle of the picture
+  const gx = w * (0.5 - COUNT.CENTER), gy = h * (0.5 - COUNT.CENTER), gw = w * 2 * COUNT.CENTER, gh = h * 2 * COUNT.CENTER;
+  octx.save(); octx.setLineDash([10 * u, 8 * u]); octx.lineWidth = 2.5 * u; octx.strokeStyle = 'rgba(255,255,255,.75)';
+  octx.beginPath(); octx.roundRect(gx, gy, gw, gh, 14 * u); octx.stroke(); octx.restore();
+  let msg = 'Gefundenes Teil nah in den Rahmen halten';
+  if (tr) {
+    const st = curSet(), p = st.parts[tr.c], done = isDone(tr.c);
+    const x = tr.x * k - pad, y = tr.y * k - pad, bw = tr.w * k + 2 * pad, bh = tr.h * k + 2 * pad;
+    tagBoxes = [];
+    marker(octx, x, y, bw, bh, '+', u, pulse, 1, p ? p[5] : '');
+    const f = c.armed ? Math.min(1, (t - c.since) / COUNT.HOLD_MS) : 1;
+    octx.fillStyle = 'rgba(0,0,0,.6)'; octx.fillRect(x, y - 10 * u, bw, 6 * u);
+    octx.fillStyle = done ? '#FFD43B' : '#2f9e44'; octx.fillRect(x, y - 10 * u, bw * f, 6 * u);
+    msg = !c.armed ? 'Gezählt. Nächstes Teil zeigen' : done ? (p ? p[5] : '') + ': schon komplett' : (p ? p[5] : '') + ' erkannt, kurz still halten';
+  }
+  octx.font = `600 ${13 * u}px Rubik, system-ui, sans-serif`; octx.textAlign = 'center'; octx.textBaseline = 'bottom';
+  const tw = octx.measureText(msg).width + 16 * u;
+  octx.fillStyle = 'rgba(0,0,0,.72)'; octx.beginPath(); octx.roundRect(w / 2 - tw / 2, gy + gh - 26 * u, tw, 22 * u, 6 * u); octx.fill();
+  octx.fillStyle = '#fff'; octx.fillText(msg, w / 2, gy + gh - 8 * u);
+  $('num').textContent = Object.values(found).reduce((a, b) => a + b, 0);
+  $('numtxt').textContent = 'Teile gezählt';
+}
+function setCount(on) {
+  if (!live) return;
+  live.count = on; live.cnt = { tr: null, since: 0, armed: true, gone: 0, lastC: -1 };
+  $('countbtn').setAttribute('aria-pressed', on);
+  $('src').textContent = on ? 'Zählen: ein gefundenes Teil nach dem anderen kurz in die Bildmitte halten' : 'Live-Kamera';
+}
+$('countbtn').addEventListener('click', () => setCount(!(live && live.count)));
+$('gocount').addEventListener('click', async () => { if (!live) await startLive(); setCount(true); });
 async function liveLoop() {
   const me = live;
   while (live === me) {
@@ -465,7 +561,7 @@ async function liveLoop() {
     const t0 = performance.now(), W = video.videoWidth, H = video.videoHeight;
     // with WebGPU there is time for two overlapping square-ish crops as well: small bricks get found much better
     const jobs = [[0, 0, W, H]];
-    me.deep = backend === 'WebGPU' && $('deep').checked;
+    me.deep = backend === 'WebGPU' && $('deep').checked && !me.count; // counting: the part is held close, one pass is enough
     if (me.deep) { const s = Math.min(W, H); jobs.push([0, 0, s, s], [W - s, H - s, s, s]); } // left/right (landscape) or top/bottom (portrait)
     const dets = await detectJobs(video, W, H, jobs);
     if (live !== me) break;
@@ -497,7 +593,8 @@ async function startLive() {
   if (live) { stream.getTracks().forEach(tr => tr.stop()); return; }
   video.srcObject = stream;
   try { await video.play(); } catch (e) { /* autoplay is allowed for muted video after a tap */ }
-  live = { stream, tracks: [], nextId: 0, runs: 0, lastRun: 0, ms: 0, fps: 0, raf: 0, lock: null };
+  live = { stream, tracks: [], nextId: 0, runs: 0, lastRun: 0, ms: 0, fps: 0, raf: 0, lock: null, count: false };
+  $('countbtn').setAttribute('aria-pressed', false);
   try { live.lock = await navigator.wakeLock?.request('screen'); } catch (e) { /* not supported: screen may dim */ }
   sel = -1; cancelAnimationFrame(raf);
   $('stage').classList.add('islive'); $('zoomout').classList.remove('on');
@@ -600,10 +697,10 @@ async function setMode(m, first = false) {
   const wt = $('wanttxt'); wt.textContent = st ? 'Sucht: ' + st.title : 'Sucht: roter 2×4-Stein';
   const sm = document.createElement('small'); sm.textContent = st ? st.sub + ' · ' + st.parts.length + ' Teilearten' : 'weitere Teile folgen'; wt.append(sm);
   renderParts();
-  $('golive').disabled = true; session = null; sel = -1; cands = []; hits = []; render(); listHits();
+  $('golive').disabled = $('gocount').disabled = true; session = null; sel = -1; cands = []; hits = []; render(); listHits();
   try { session = await getSession(m); }
   catch (err) { console.error(err); busy(true, 'Das Modell konnte nicht geladen werden: ' + (err && err.message || err)); return; }
-  busy(false); $('golive').disabled = false;
+  busy(false); $('golive').disabled = $('gocount').disabled = false;
   if (wasLive) startLive(); else if (img && !first) analyse(img);
 }
 $('m_red').addEventListener('click', () => setMode('red'));

@@ -151,3 +151,25 @@ cd gen && MODE=set GPU=1 HEADLESS=1 node run.cjs ../work/data_set1 50001 1000 4 
   (einfache HSV-Regeln für Rot, Schwarz, Hellorange, Hellgrau, Beige; Scheibe ohne Prüfung). Auf einem gerenderten
   Prüfbild mit Teilen in Zufallsfarben (25 Zielteile): mit `set1b` 21 Treffer ohne, 9 mit Farbprüfung. An echten Fotos und Kunstlicht noch nicht geprüft.
 - Getestet lokal (Playwright, WASM): Umschalten, Bild, Abhaken, Live, Neuladen, keine Fehler.
+
+### Mittlere Teile: Modell `set2a` mit 28 Teilearten (9.12.2026)
+
+- Neu als Klassen: Halter 1×4 (28802), Klinge (76919), Katana (21459), Technic-Verbinder 3L (15461),
+  Lenkrad (3829c01), Stein 1×1 seitlich (32952), Technikstein 1×2 (32064), Rundverbinder (62462), Bogen 2×1 (11477),
+  Gitterschräge (61409), Platte 1×2 (3023), Winkel 1×2 (99780). Teileliste in der App: 28 Arten, 54 Teile.
+- Noch nicht: Pins, Achsen, 1×1-Rundplatten, Clips, Fliesen (kommen mit der Lupe).
+- Generator: Waffen zur Hälfte perlgold mit Metallglanz; handgebaute Platte 1×2 nicht mehr als unbeschrifteter Verwechsler.
+- Daten `work/data_set2` (12000 Bilder, Seeds 70001–72000), 80 Epochen ab `set1b`, mAP50 0,80 über alle 28.
+- Die alten 16 Klassen auf der `set1`-Validierung: 0,866 (`set1b`: 0,861), also nicht schlechter geworden.
+- Neue Klassen (mAP50): Klinge 0,94, Verbinder 0,86, Rundverbinder 0,83, Halter 0,82, Lenkrad 0,81, Katana 0,78,
+  Technikstein 0,76, Gitterschräge 0,69, Stein 1×1 seitlich 0,68, Winkel 0,62, Bogen 2×1 0,55, **Platte 1×2 0,34**.
+  Die Platte 1×2 ist zu unauffällig; die Farbprüfung (Rotbraun) hilft etwas, sicher ist sie nicht.
+
+### App: Teile zählen per Kamera (9.12.2026)
+
+- Knopf „Gefundene Teile zählen“ (bzw. „Zählen“ im Live-Bild): Teil nah in den gestrichelten Rahmen in der Bildmitte halten.
+  Größter sicherer Treffer in der Mitte (mind. 2,5 % der Bildfläche, Sicherheit ≥ 50 %), 0,9 s ruhig → +1 in der Teileliste,
+  Vibration, Meldung mit „Rückgängig“. Ist das Teil schon komplett: Hinweis „wird nicht mehr gebraucht“.
+- Doppelzählung: dasselbe Teil zählt erst wieder, wenn 0,7 s nichts im Rahmen war; ein anderes Teil sofort.
+- Getestet mit künstlichem Kamerabild (gehaltene Scheibe): zählen, rückgängig, erneut, „schon alle“. Mit echter Hand ungetestet.
+- Namensschilder dicht beieinanderliegender Treffer rutschen jetzt untereinander statt sich zu überdecken.
