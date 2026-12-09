@@ -199,7 +199,7 @@ cd gen && MODE=set GPU=1 HEADLESS=1 node run.cjs ../work/data_set1 50001 1000 4 
   Rahmen ersetzt den Kandidatenrahmen; doppelte Treffer desselben Teils werden zusammengefasst.
   Zwei echte Fotos: 11 bzw. 16 Kandidaten → 1 Stufenkeil (der echte) bzw. 3 Klingen (Gold-Kiste), je ~3 s.
 - Zählen: das lokale Modell merkt nur „es wird etwas gehalten“; Brickognize prüft den ganzen Rahmen in der Bildmitte und nimmt
-  das größte Teil darin. Antippen des Bildes prüft sofort. Meldungen: gezählt / „Nicht im Set: …“ / „Farbe passt nicht“ /
-  „Nicht sicher erkannt“. Ohne Internet: Foto zeigt Treffer ohne Prüfung, Zählen zählt nach dem lokalen Modell.
+  das größte Teil darin. Antippen des Bildes prüft sofort. Meldungen: gezählt / „Gehört nicht zum Set“ / „…, aber falsche Farbe“ /
+  „Nicht sicher erkannt“ (ohne Brickognizes englische Teilenamen). Ohne Internet: Foto zeigt Treffer ohne Prüfung, Zählen zählt nach dem lokalen Modell.
 - Live-Bild bleibt lokal (zu langsam für Anfragen je Bild).
 
