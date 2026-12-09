@@ -130,7 +130,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red)}
 
   <section class="parts" id="parts" aria-labelledby="ph">
     <div class="prow"><h2 id="ph">Teileliste <span id="pcount"></span></h2><button class="btn" type="button" id="preset">Alles zurücksetzen</button></div>
-    <p class="empty" style="margin-bottom:10px">Gesucht werden die größeren Teile. Was du gefunden hast, hakst du ab: Dann wird es nicht mehr markiert. Pins, Clips und andere Kleinteile kommen später.</p>
+    <p class="empty" style="margin-bottom:10px">Gesucht werden die größeren Teile. Was du gefunden hast, hakst du ab: Dann wird es nicht mehr markiert. Pins, Clips und andere Kleinteile kommen später. Markiert wird erst ab 65 % Sicherheit, die Scheibe ab 85 %, auch wenn der Regler niedriger steht.</p>
     <ul class="plist" id="plist"></ul>
   </section>
 
@@ -172,10 +172,12 @@ const S = 512, MIN = 0.08;
 const $ = id => document.getElementById(id);
 // ---------- what to search: the red 2x4 model, or a set (multi-class model + parts list) ----------
 const COL = { black: '#212121', trans: 'rgba(150,105,60,.55)', orange: '#F8BB3D', red: '#C91A09', grey: '#A0A5A9', tan: '#E4CD9E' };
-// [part no, name, colour name, colour key, quantity, short tag]; order = model classes
-const SET71780 = { no: '71780', title: 'Set 71780', sub: 'Kais Ninja-Rennwagen EVO', parts: [
+// [part no, name, colour name, colour key, quantity, short tag, optional own minimum score]; order = model classes
+// minS: the set model was trained on renders only and labels unknown parts as set parts, so it needs more certainty
+// (phone test 9.12.2026: at 50 % nearly every hit in real piles was wrong)
+const SET71780 = { no: '71780', title: 'Set 71780', sub: 'Kais Ninja-Rennwagen EVO', minS: 0.65, parts: [
   ['28324', 'Fahrzeug-Grundplatte 6×12', 'Schwarz', 'black', 1, 'Grundplatte'],
-  ['23448', 'Windschutzscheibe 8×4×2', 'Transparent-Braun', 'trans', 1, 'Scheibe'],
+  ['23448', 'Windschutzscheibe 8×4×2', 'Transparent-Braun', 'trans', 1, 'Scheibe', 0.85],
   ['3031', 'Platte 4×4', 'Hellorange', 'orange', 2, 'Platte 4×4'],
   ['3020', 'Platte 2×4', 'Schwarz', 'black', 2, 'Platte 2×4'],
   ['3710', 'Platte 1×4', 'Hellorange', 'orange', 4, 'Platte 1×4'],
@@ -197,6 +199,8 @@ const sessions = {};
 let found = {}; try { found = JSON.parse(localStorage.getItem('sf_found_71780') || '{}'); } catch (e) { found = {}; }
 const curSet = () => MODES[mode].set;
 const isDone = c => { const st = curSet(); return !!st && (found[c] || 0) >= st.parts[c][4]; };
+// the slider is the floor; a set (and single parts of it) can ask for more
+const thrFor = (c, thr) => { const st = curSet(); return st ? Math.max(thr, st.parts[c][6] || st.minS || 0) : thr; };
 const tagOf = b => { const st = curSet(); return st ? st.parts[b.c][5] : ''; };
 function hitWord(n, inView) {
   if (curSet()) return (n === 1 ? 'Teil aus ' : 'Teile aus ') + curSet().no + (inView ? ' im Bild' : ' gefunden');
@@ -209,7 +213,7 @@ function hsv(r, g, b) {
   return [h, mx ? d / mx : 0, mx];
 }
 const COLTEST = {
-  black: (h, s, v) => v < 0.3, red: (h, s, v) => (h < 16 || h > 340) && s > 0.45 && v > 0.22,
+  black: (h, s, v) => v < 0.3 && s < 0.5, red: (h, s, v) => (h < 16 || h > 340) && s > 0.45 && v > 0.22,
   orange: (h, s, v) => h >= 28 && h <= 55 && s > 0.4 && v > 0.5, grey: (h, s, v) => s < 0.18 && v > 0.35 && v < 0.92,
   tan: (h, s, v) => h >= 25 && h <= 58 && s >= 0.12 && s <= 0.5 && v > 0.5, trans: () => true,
 };
@@ -305,6 +309,8 @@ async function detectJobs(src, W, H, jobs, before) {
   return nms(all);
 }
 async function analyse(src) {
+  // a photo picked while a model is still loading: setMode analyses it once the model is there
+  if (!session) { $('num').textContent = '…'; $('numtxt').textContent = 'Modell lädt'; return; }
   busyNow = true; sel = -1; hits = []; cands = []; render(); listHits();
   $('num').textContent = '…'; $('numtxt').textContent = 'Suche läuft';
   const W = src.width, H = src.height, deep = $('deep').checked;
@@ -323,7 +329,7 @@ async function analyse(src) {
 function update() {
   if (live) return; // the live view draws its own count and markers
   const thr = $('thr').value / 100;
-  hits = cands.filter(b => b.s >= thr && !isDone(b.c)).sort((a, b) => a.y + a.h / 2 - (b.y + b.h / 2) || a.x - b.x);
+  hits = cands.filter(b => b.s >= thrFor(b.c, thr) && !isDone(b.c)).sort((a, b) => a.y + a.h / 2 - (b.y + b.h / 2) || a.x - b.x);
   if (sel >= hits.length) sel = -1;
   $('num').textContent = img ? hits.length : '–';
   $('numtxt').textContent = hitWord(hits.length, false);
@@ -427,7 +433,7 @@ function track(dets, t) {
 }
 function shown(t) {
   const thr = $('thr').value / 100;
-  return live.tracks.filter(tr => !isDone(tr.c) && (tr.hits >= LIVE.BORN || tr.s >= 0.85) && tr.s >= thr && t - tr.last <= LIVE.KEEP_MS);
+  return live.tracks.filter(tr => !isDone(tr.c) && (tr.hits >= LIVE.BORN || tr.s >= 0.85) && tr.s >= thrFor(tr.c, thr) && t - tr.last <= LIVE.KEEP_MS);
 }
 function drawLive(t = performance.now()) {
   if (!live) return;
