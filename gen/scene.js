@@ -121,9 +121,30 @@ const CAT = [
 // Stufe 2, mode 'all': every full-height brick of these shapes is labelled, class = index here, any colour
 const SHAPES = ['b1x1', 'b1x2', 'b1x3', 'b1x4', 'b1x6', 'b1x8', 'b2x2', 'b2x3', 'b2x4', 'b2x6', 'b2x8'];
 const DISTRACT = CAT.filter(c => !SHAPES.includes(c[0]));
+// Stufe 2, mode 'set': parts of a real set from LDraw (tools/ldraw2mesh.py -> gen/ldraw/*.bin, not in git).
+// First set: 71780 (only the larger parts are targets; mirror-image wedges share one class because training flips images)
+const SET_CLASSES = [['28324'], ['23448'], ['3031'], ['3020'], ['3710'], ['43719'], ['6564', '6565'], ['66955'], ['93606'],
+  ['93273'], ['15068'], ['26599'], ['17485'], ['99206'], ['37352'], ['22885']];
+const SET_KEYS = SET_CLASSES.flat().map(k => 'ld' + k);
+const SET_SMALL = ['3023', '4073', '3673', '32556', '4519', '6553', '99780', '28802', '30383', '11477', '61409', '2432', '2412b',
+  '44861', '4085c', '18654', '15461', '32064', '3829c01', '32952', '21459', '76919', '62462'].map(k => 'ld' + k);
+// hand-built pieces with the same shape as a set target must not appear unlabelled
+const SET_DISTRACT = CAT.filter(c => !['p1x4', 'p2x4', 'p4x4', 'r2x2'].includes(c[0]));
+const LGEO = {}, MODE_HINT = true;
+try {
+  const index = await (await fetch('ldraw/index.json')).json();
+  await Promise.all(Object.keys(index).map(async k => {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(await (await fetch(`ldraw/${k}.bin`)).arrayBuffer()), 3));
+    g.computeVertexNormals(); g.computeBoundingBox(); g.computeBoundingSphere();
+    LGEO['ld' + k] = g;
+  }));
+} catch (e) { if (MODE_HINT) console.error('ldraw', e.message); }
+const targetKeys = () => MODE === 'set' ? SET_KEYS : SHAPES;
+const classOf = key => MODE === 'set' ? SET_CLASSES.findIndex(c => c.includes(key.slice(2))) : SHAPES.indexOf(key);
 let MODE = 'red';
 const GEO = {};
-const geo = key => GEO[key] || (GEO[key] = CAT.find(c => c[0] === key)[1]());
+const geo = key => key.startsWith('ld') ? LGEO[key] : GEO[key] || (GEO[key] = CAT.find(c => c[0] === key)[1]());
 
 // ---------- colours (sRGB hex, weight) ----------
 const RED = 0xC91A09;
@@ -238,7 +259,9 @@ function buildPile() {
   let hx = 0, hz = 0;
   if (inBox) { const A = N * 330 / layers, asp = rnd(1.1, 1.6); hx = Math.sqrt(A * asp) / 2; hz = hx / asp; Rp = Math.max(hx, hz); }
   const keys = [];
-  if (MODE === 'all') {
+  if (MODE === 'set') {
+    while (keys.length < N) { const r = R(); keys.push(r < 0.55 ? pick(SET_KEYS) : r < 0.75 ? pick(SET_SMALL) : wpick(SET_DISTRACT)[0]); }
+  } else if (MODE === 'all') {
     // balanced shapes, the rest plates / slopes / technic etc. as unlabelled distractors
     while (keys.length < N) keys.push(R() < 0.65 ? pick(SHAPES) : wpick(DISTRACT)[0]);
   } else {
@@ -284,7 +307,8 @@ function buildPile() {
   }
   keys.forEach((key, i) => {
     const b = bodies[i];
-    const mat = new THREE.MeshPhysicalMaterial({ roughness: 0.3, clearcoat: 0.5, clearcoatRoughness: 0.2 });
+    // LDraw winding is not consistent: draw both faces (three.js flips the normal for back faces)
+    const mat = new THREE.MeshPhysicalMaterial({ roughness: 0.3, clearcoat: 0.5, clearcoatRoughness: 0.2, side: key.startsWith('ld') ? THREE.DoubleSide : THREE.FrontSide });
     const mesh = new THREE.Mesh(geo(key), mat);
     mesh.position.set(b.position.x * 10, b.position.y * 10, b.position.z * 10);
     mesh.quaternion.set(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w);
@@ -303,17 +327,18 @@ function colourAll() {
   pieces.forEach((p, i) => {
     let col, trans = false;
     if (R() < 0.1) col = wpick(REDS)[0];
-    else if (!SHAPES.includes(p.key) && R() < 0.04) { col = wpick(TRANS)[0]; trans = true; }
+    else if (!targetKeys().includes(p.key) && R() < 0.04) { col = wpick(TRANS)[0]; trans = true; }
     else col = R() < 0.15 ? wpick(HARD)[0] : wpick(PAL)[0];
     if (p.key.startsWith('beam') && R() < 0.7) col = pick([0x05131D, 0xA0A5A9, 0x6C6E68]);
     if (p.key === 'tire') col = 0x1B1B1B;
     setColour(p, col, trans);
-    if (SHAPES.includes(p.key)) targets.push(i);
+    if (p.key === 'ld23448') setColour(p, wpick(TRANS)[0], true);   // windscreens are always transparent
+    if (targetKeys().includes(p.key)) targets.push(i);
   });
   return targets;
 }
 function colourPile() {
-  if (MODE === 'all') return colourAll();
+  if (MODE === 'all' || MODE === 'set') return colourAll();
   const redHeavy = R() < 0.15;
   const idx24 = pieces.map((p, i) => p.key === 'b2x4' ? i : -1).filter(i => i >= 0);
   // how many red 2x4 in this view
@@ -398,19 +423,19 @@ function setupView(Rp) {
 // ---------- ID pass for labels ----------
 const idMats = [];
 const occluder = new THREE.MeshBasicMaterial({ toneMapped: false, color: 0x000000 });
-function idMat(i) { if (!idMats[i]) idMats[i] = new THREE.MeshBasicMaterial({ toneMapped: false, color: new THREE.Color().setRGB(((i + 1) & 255) / 255, ((i + 1) >> 8) / 255, 1, THREE.LinearSRGBColorSpace) }); return idMats[i]; }
+function idMat(i) { if (!idMats[i]) idMats[i] = new THREE.MeshBasicMaterial({ toneMapped: false, side: THREE.DoubleSide, color: new THREE.Color().setRGB(((i + 1) & 255) / 255, ((i + 1) >> 8) / 255, 1, THREE.LinearSRGBColorSpace) }); return idMats[i]; }
 function idRender(W, H, only = -1) {
   idRT.setSize(W, H);
   const bg = scene.background, env = scene.environment;
   scene.background = null; scene.environment = null; floor.visible = false;
-  pieces.forEach((p, i) => { p.mesh.material = idMat(i); p.mesh.visible = only < 0 || only === i; });
+  pieces.forEach((p, i) => { p.mesh.material = idMat(i); p.mesh.visible = !p.hide && (only < 0 || only === i); });
   // base plates occlude (their studs can hide brick edges) but never count; hidden in the solo pass
   const plateMats = plates.map(m => m.material);
   plates.forEach(m => { m.material = occluder; m.visible = only < 0; });
   renderer.setRenderTarget(idRT); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scene, camera);
   const buf = new Uint8Array(W * H * 4); renderer.readRenderTargetPixels(idRT, 0, 0, W, H, buf);
   renderer.setRenderTarget(null);
-  pieces.forEach(p => { p.mesh.material = p.mat; p.mesh.visible = true; });
+  pieces.forEach(p => { p.mesh.material = p.mat; p.mesh.visible = !p.hide; });
   plates.forEach((m, i) => { m.material = plateMats[i]; m.visible = true; });
   scene.background = bg; scene.environment = env; floor.visible = true;
   return buf;
@@ -451,18 +476,25 @@ window.genPile = function (seed, views = 4, mode = 'red') {
     const [W, H] = setupView(Rp);
     scene.updateMatrixWorld(true);
     const labels = []; let recoloured = 0;
-    if (targets.length) {
+    pieces.forEach(p => { p.hide = false; p.mesh.visible = true; });
+    if ((MODE === 'all' || MODE === 'set') && targets.length) {
+      // a half-hidden or frame-cut 2x8 looks like a 2x6: such pieces are removed from the view, not left unlabelled
+      let all = stats(idRender(W, H), W, H, targets); const keep = [];
+      for (const t of targets) {
+        const s = all.get(t + 1); if (s.n < 40) continue;
+        const fr = inFrame(pieces[t].mesh);
+        const vis = s.n / Math.max(1, stats(idRender(W, H, t), W, H, [t]).get(t + 1).n);
+        if (fr >= 0.75 && vis >= 0.7) keep.push([t, vis]); else { pieces[t].hide = true; recoloured++; }
+      }
+      if (recoloured) { pieces.forEach(p => { p.mesh.visible = !p.hide; }); all = stats(idRender(W, H), W, H, keep.map(k => k[0])); }
+      for (const [t, vis] of keep) {
+        const s = all.get(t + 1);
+        labels.push([classOf(pieces[t].key), (s.x0 + s.x1 + 1) / 2 / W, (s.y0 + s.y1 + 1) / 2 / H, (s.x1 - s.x0 + 1) / W, (s.y1 - s.y0 + 1) / H, +vis.toFixed(2)]);
+      }
+    } else if (targets.length) {
       const all = stats(idRender(W, H), W, H, targets);
       for (const t of targets) {
         const s = all.get(t + 1); if (s.n === 0) continue;
-        if (MODE === 'all') {
-          // no recolouring possible here: label what is clearly visible, leave hidden pieces as background
-          if (s.n < 40) continue;
-          const fr = inFrame(pieces[t].mesh); if (fr < 0.6) continue;
-          const solo = stats(idRender(W, H, t), W, H, [t]).get(t + 1), vis = s.n / Math.max(1, solo.n);
-          if (vis >= 0.45) labels.push([SHAPES.indexOf(pieces[t].key), (s.x0 + s.x1 + 1) / 2 / W, (s.y0 + s.y1 + 1) / 2 / H, (s.x1 - s.x0 + 1) / W, (s.y1 - s.y0 + 1) / H, +vis.toFixed(2)]);
-          continue;
-        }
         const solo = stats(idRender(W, H, t), W, H, [t]).get(t + 1);
         const vis = s.n / Math.max(1, solo.n), fr = inFrame(pieces[t].mesh);
         if (vis >= 0.5 && fr >= 0.6 && s.n >= 40) {

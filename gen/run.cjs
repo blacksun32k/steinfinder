@@ -1,5 +1,5 @@
 // Drives scene.html in headless Chromium and writes a YOLO dataset.
-// usage: node run.cjs <outDir> <startSeed> <numPiles> [workers] [views]   (env MODE=all: label all 11 brick shapes, Stufe 2)
+// usage: node run.cjs <outDir> <startSeed> <numPiles> [workers] [views]   (env MODE=all: 11 brick shapes; MODE=set: set parts from gen/ldraw)
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 

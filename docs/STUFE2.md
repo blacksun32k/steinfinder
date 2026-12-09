@@ -65,13 +65,65 @@ je Stufe, nicht Fotos pro Teil.
   Nur einmal wurde ein echter roter 2×4 als andere Form erkannt. Die Labels stammen aus Vorschlägen von Runde 3,
   „falsch“ ist deshalb eine obere Grenze. Damit trägt der Ansatz „Form lernen, Farbe messen“.
 
+## Zweiter Schritt (9.12.2026): `s2b`, halb verdeckte Steine ausgeblendet
+
+- Generator (Modus `all` und `set`): Zielsteine, die weniger als 70 % sichtbar oder am Bildrand angeschnitten sind
+  (weniger als 75 % im Bild), werden aus der Ansicht **entfernt**, statt unmarkiert oder als falsche Länge markiert
+  im Bild zu bleiben. Danach werden die Rahmen der übrigen Steine neu berechnet.
+- 6000 neue Bilder (`work/data_s2b`), 50 Epochen ab `s2a`.
+- Auf denselben Prüfbildern (`data_s2b`-Validierung): mAP50 **0,834** (s2a: 0,776).
+  Längenverwechslung etwa halbiert: 1×8 als 1×6 von 21 auf 10 %, 2×8 als 2×6 von 17 auf 7 %, 2×3 als 2×2 von 16 auf 9 %,
+  1×4 als 1×3 von 15 auf 9 % (jeweils auf den eigenen Prüfbildern; die von s2a enthielten noch halb verdeckte Steine,
+  der Vergleich ist deshalb etwas zu günstig für s2b).
+- Echte Fotos, Form 2×4 plus Farbe Rot: bei 0,5 **34/38**, 4 falsch (s2a 33/38, 5; Runde 4 33/38, 2);
+  bei 0,4 37/38, 5 falsch.
+
 ## Nächste Schritte
 
 1. Andere Formen an echten Fotos messen: Dafür braucht es beschriftete Fotos mit gemischten Steinen
    (Jan: ein paar Fotos von ausgebreiteten Grundsteinen, verschiedene Farben).
-2. Längenverwechslung angehen: Labels nur für Steine, die zu mindestens 70 % sichtbar sind, halb verdeckte
-   beim Training ausblenden (Bildbereich grau oder Gewicht 0); mehr Bilder; ggf. `yolo11s` statt `yolo11n`.
+2. Längenverwechslung: mit `s2b` etwa halbiert (siehe oben); weiter mit mehr Bildern oder `yolo11s` statt `yolo11n`.
 3. Farbliste: die häufigen Farben (Rot, Gelb, Blau, Grün, Schwarz, Weiß, Hell-/Dunkelgrau, Braun, Orange, Beige)
    aus den Pixeln bestimmen und an echten Fotos prüfen.
 4. App: Anleitung 1 (eigene kleine Bauanleitung mit den 11 Formen) als Teileliste, Live-Bild markiert nur
    fehlende Teile (Form und Farbe passend).
+
+## Erste echte Anleitung: Set 71780 „Kai's Ninja Race Car EVO“ (ab 9.12.2026)
+
+Jan hat 71780 als erste Anleitung gewählt. Teileliste von BrickLink (lokal `work/sets/71780-1.tsv`):
+42 Teilearten, 90 Teile, dazu eine Minifigur. **Keiner** der 11 Grundsteine kommt darin vor. Das Set besteht aus
+Platten, Schrägen, Keilen, Halterungen und Technic-Kleinteilen.
+
+- **Geometrie aus LDraw** (library.ldraw.org, `complete.zip` vom 29.11.2026, 130,7 MB, CC BY 4.0, entpackt nach
+  `work/ldraw`). `tools/ldraw2mesh.py` macht daraus Dreiecksnetze in mm (`gen/ldraw/*.bin` + `index.json`,
+  nicht im Repo; neu erzeugen mit dem Aufruf unten). Farben und Kantenlinien werden ignoriert, beide Seiten gezeichnet.
+- **Generator-Modus `MODE=set`:** 16 Zielklassen aus den größeren Teilen (`SET_CLASSES` in `gen/scene.js`):
+  Fahrzeug-Grundplatte 28324, Windschutzscheibe 23448 (immer durchsichtig), Platten 3031/3020/3710,
+  Keilplatte 43719, Keil 3×2 (6564 und 6565 als eine Klasse, weil das Training Bilder spiegelt), Stufenkeil 66955,
+  Bögen 93606/93273/15068/37352, Platte 2×4 mit Löchern 26599, runder Stein 2×2 mit Pinlöchern 17485,
+  Platte 2×2 mit seitlichen Noppen 99206, Stein 1×2×1⅔ mit seitlichen Noppen 22885.
+  Die übrigen Kleinteile des Sets (Pins, Achsen, Clips, Schwerter …) liegen als unmarkierte Störteile im Haufen,
+  dazu die handgebauten Teile ohne die gleich aussehenden (p1x4, p2x4, p4x4, r2x2).
+- Fehlt in LDraw: Rad 2148 (37 mm, 5 Speichen). Räder sind im Haufen ohnehin leicht zu sehen.
+- Kleinteile (Pins, runde 1×1, Clips) sucht man anfangs noch selbst. Sie kommen, wenn die großen Teile sitzen.
+
+```
+python tools/ldraw2mesh.py work/ldraw gen/ldraw 28324 23448 3031 3020 3710 43719 6564 6565 66955 93606 93273 15068 26599 17485 99206 37352 22885 3023 4073 3673 32556 4519 6553 99780 28802 30383 11477 61409 2432 2412b 44861 4085c 18654 15461 32064 3829c01 32952 21459 76919 62462
+cd gen && MODE=set GPU=1 HEADLESS=1 node run.cjs ../work/data_set1 50001 1000 4 6
+```
+
+### Erstes Set-Modell `set1a` (9.12.2026)
+
+- 6000 Bilder (`work/data_set1`), 50 Epochen ab `s2b` (Kopf mit 16 statt 11 Klassen neu), RTX 2070, zusammen etwa 50 min.
+  Modell nur lokal: `work/runs/set1a/weights/best.pt`, `work/models/set1a.onnx`.
+- Gerenderte Prüfbilder: mAP50 **0,77** über alle 16 Klassen.
+
+  | sehr gut (mAP50 ≥ 0,9) | mittel (0,7–0,9) | schwach (< 0,7) |
+  |---|---|---|
+  | Grundplatte 0,98, Scheibe 0,97, Platte 4×4 0,94, rund 2×2 0,93, Stufenkeil 0,91 | Platte 2×4 mit Löchern 0,88, Keil 3×2 0,81, Keilplatte 0,81, Bogen 4×2 0,76, Bogen 4×1 0,73 | Stein 1×2 seitl. 0,69, Platte 2×4 0,65, Platte 2×2 seitl. 0,61, Platte 1×4 0,59, Bogen 2×2 0,57, Bogen 1×2 0,50 |
+
+  Häufigste Verwechslungen: Bogen 2×2 als Bogen 1×2 (13 %), Stein 1×2 mit seitl. Noppen als Platte 2×2 mit seitl.
+  Noppen (10 %), Platte 2×4 als Platte 2×4 mit Löchern (7 %). Die schwachen Klassen sind die kleinen und flachen
+  Teile; viele davon werden eher übersehen als verwechselt.
+- **Noch nicht an echten Fotos gemessen.** Dafür braucht es Fotos von Jans Set 71780 (Teile ausgebreitet und im
+  Haufen), die dann beschriftet werden wie `work/real2`.

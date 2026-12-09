@@ -4,3 +4,4 @@ work/
 *.pt
 !weights/*.pt
 __pycache__/
+gen/ldraw/
