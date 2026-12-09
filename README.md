@@ -108,7 +108,7 @@ Danach liegt das neue Modell in `app/model.json`. Fehlen in `app/` die Dateien v
 
 1. Mit echten Fotos testen: Klappt Lernen an gerenderten Bildern bei echten Fotos?
 2. Echte Teilegeometrie aus der LDraw-Bibliothek laden (Three.js hat einen `LDrawLoader`) statt der handgebauten Klötzchen in `gen/scene.js`.
-3. Zweistufiger Aufbau: ein Detektor für „irgendein Teil" plus ein Erkenner für Form und Farbe.
+3. Zweistufiger Aufbau: ein Detektor für „irgendein Teil" plus ein Erkenner für Form und Farbe. Erster Detektor: `weights/teil_v1.pt`, siehe [`docs/AUSBAU_B.md`](docs/AUSBAU_B.md).
 4. Set-Modus: Setnummer eingeben, Teileliste von Rebrickable laden, nur diese Teile suchen.
 
 ## Rechtliches
@@ -116,4 +116,5 @@ Danach liegt das neue Modell in `app/model.json`. Fehlen in `app/` die Dateien v
 - Lizenz: [GNU AGPL-3.0](LICENSE). Wer eine veränderte Version weitergibt oder als Webdienst anbietet, muss deren Quellcode ebenfalls unter AGPL-3.0 offenlegen.
 - LEGO® ist eine Marke der LEGO Gruppe, die dieses Projekt weder sponsert noch unterstützt.
 - Training und Export nutzen [Ultralytics YOLO](https://github.com/ultralytics/ultralytics) (AGPL-3.0).
+- `weights/teil_v1.pt` ist zum Teil aus den Fotos „Tagged images with LEGO bricks“ der TU Danzig gelernt (DOI [10.34808/anq4-rn44](https://doi.org/10.34808/anq4-rn44), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)), Quellenangabe in [`docs/AUSBAU_B.md`](docs/AUSBAU_B.md).
 - Die App nutzt [onnxruntime-web](https://github.com/microsoft/onnxruntime) (MIT), der Generator [three.js](https://threejs.org) (MIT) und [cannon-es](https://github.com/pmndrs/cannon-es) (MIT).
