@@ -80,13 +80,31 @@ function cone() { return finish([cyl(2.4, 3.9, BH, 0, BH / 2, 0, 18), cyl(SR, SR
 function tire() { const g = new THREE.TorusGeometry(8, 4, 8, 20); return finish([g]); }
 function bar() { return finish([cyl(1.6, 1.6, pick([16, 24, 32, 48]), 0, 0, 0, 8)]); }
 function headPiece() { return finish([cyl(4.8, 4.8, 8.5, 0, 4.25, 0, 18), cyl(3.0, 3.0, 1.6, 0, 9.3, 0, 12)]); }
+// lattice fence 1x4x2: real photos showed a red lattice fence marked as a 2x4
+function fence() {
+  const X = 4 * P - 0.2, Y = 2 * BH, s = new THREE.Shape();
+  s.moveTo(-X / 2, 0); s.lineTo(X / 2, 0); s.lineTo(X / 2, Y); s.lineTo(-X / 2, Y); s.lineTo(-X / 2, 0);
+  const n = 5, c = 3.2;
+  for (let i = 0; i < n; i++) for (let j = 0; j < 3; j++) {
+    const cx = -X / 2 + 2.5 + (i + 0.5) * (X - 5) / n, cy = 2.5 + (j + 0.5) * (Y - 5) / 3, h = new THREE.Path();
+    h.moveTo(cx, cy - c); h.lineTo(cx + c, cy); h.lineTo(cx, cy + c); h.lineTo(cx - c, cy); h.lineTo(cx, cy - c); s.holes.push(h);
+  }
+  const g = new THREE.ExtrudeGeometry(s, { depth: 1.6, bevelEnabled: false }); g.translate(0, 0, -0.8);
+  return finish([g, box(X, PH, P - 0.2, 0, PH / 2, 0)]);
+}
+// big flat base plate (studs only on top, no tubes): lies flush on the floor under some piles
+function basePlate(w, l) {
+  const X = w * P - 0.2, Z = l * P - 0.2, parts = [box(X, PH, Z, 0, PH / 2, 0)];
+  addStuds(parts, w, l, PH);
+  return finish(parts);
+}
 
 // [key, builder, weight]
 const CAT = [
   ['b2x4', () => brick(2, 4, BH), 12],
   ['b1x1', () => brick(1, 1, BH), 4], ['b1x2', () => brick(1, 2, BH), 6], ['b1x3', () => brick(1, 3, BH), 3],
   ['b1x4', () => brick(1, 4, BH), 5], ['b1x6', () => brick(1, 6, BH), 3], ['b1x8', () => brick(1, 8, BH), 2],
-  ['b2x2', () => brick(2, 2, BH), 6], ['b2x3', () => brick(2, 3, BH), 9], ['b2x6', () => brick(2, 6, BH), 4],
+  ['b2x2', () => brick(2, 2, BH), 6], ['b2x3', () => brick(2, 3, BH), 11], ['b2x6', () => brick(2, 6, BH), 4],
   ['b2x8', () => brick(2, 8, BH), 2], ['b2x10', () => brick(2, 10, BH), 1],
   ['p1x1', () => brick(1, 1, PH), 3], ['p1x2', () => brick(1, 2, PH), 5], ['p1x3', () => brick(1, 3, PH), 2],
   ['p1x4', () => brick(1, 4, PH), 4], ['p1x6', () => brick(1, 6, PH), 2], ['p1x8', () => brick(1, 8, PH), 1],
@@ -98,7 +116,7 @@ const CAT = [
   ['s1x2', () => slope(1, 2), 3], ['s2x2', () => slope(2, 2), 3], ['s4x2', () => slope(4, 2), 2], ['s2x3', () => slope(2, 3), 2],
   ['r1x1', () => round(3.9, BH, 1), 2], ['rp1x1', () => round(3.9, PH, 1), 2], ['r2x2', () => round(7.9, BH, 4), 2],
   ['cone', cone, 1], ['beam5', () => beam(5), 2], ['beam7', () => beam(7), 1], ['beam9', () => beam(9), 1],
-  ['tire', tire, 1], ['bar', bar, 1], ['head', headPiece, 0.6],
+  ['tire', tire, 1], ['bar', bar, 1], ['head', headPiece, 0.6], ['fence', fence, 1.5],
 ];
 const GEO = {};
 const geo = key => GEO[key] || (GEO[key] = CAT.find(c => c[0] === key)[1]());
@@ -143,7 +161,7 @@ const post = document.createElement('canvas'); const pctx = post.getContext('2d'
 const hsl = (h, s, l) => `hsl(${h},${s}%,${l}%)`;
 function paintFloor() {
   const c = floorCanvas.getContext('2d'), S = 512;
-  const kind = wpick([['solid', 3], ['wood', 3], ['carpet', 2], ['tiles', 1], ['fabric', 2], ['dark', 1.5], ['play', 1], ['paper', 1.5]])[0];
+  const kind = wpick([['solid', 3], ['wood', 3], ['carpet', 2.5], ['woven', 3], ['tiles', 1], ['fabric', 2], ['dark', 1.5], ['play', 1], ['paper', 1.5]])[0];
   let h = rnd(0, 360), s = rnd(0, 40), l = rnd(30, 85);
   if (kind === 'wood') { h = rnd(20, 45); s = rnd(25, 60); l = rnd(25, 70); }
   if (kind === 'dark') { l = rnd(4, 18); }
@@ -159,6 +177,14 @@ function paintFloor() {
     const n = kind === 'carpet' ? 60000 : 25000;
     for (let i = 0; i < n; i++) { c.fillStyle = hsl(h + rnd(-15, 15), s + rnd(-10, 10), l + rnd(-15, 15)); c.fillRect(rnd(0, S), rnd(0, S), kind === 'carpet' ? 2 : 3, kind === 'carpet' ? 2 : 1); }
     if (kind === 'carpet' && R() < 0.4) for (let i = 0; i < 4000; i++) { c.fillStyle = hsl(rnd(0, 360), rnd(30, 80), rnd(30, 70)); c.fillRect(rnd(0, S), rnd(0, S), 2, 2); }
+  } else if (kind === 'woven') {
+    // looped two-tone carpet (like the blue/beige one in the real photos): rows of small offset loops
+    const h2 = R() < 0.5 ? rnd(35, 60) : h + rnd(-40, 40), s2 = rnd(10, 45), l2 = Math.min(92, l + rnd(10, 35));
+    const step = pick([5, 6, 8, 10]);
+    for (let y = 0; y < S; y += step) for (let x = (y / step) % 2 ? step / 2 : 0; x < S; x += step) {
+      c.fillStyle = R() < rnd(0.3, 0.6) ? hsl(h2, s2, l2 + rnd(-8, 8)) : hsl(h + rnd(-8, 8), s + rnd(-8, 8), l + rnd(-10, 6));
+      c.beginPath(); c.ellipse(x, y, step * 0.42, step * 0.3, rnd(-0.4, 0.4), 0, Math.PI * 2); c.fill();
+    }
   } else if (kind === 'tiles') {
     const t = pick([64, 128, 256]); c.strokeStyle = hsl(h, s, l - 20); c.lineWidth = rnd(1, 5);
     for (let x = 0; x <= S; x += t) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, S); c.stroke(); c.beginPath(); c.moveTo(0, x); c.lineTo(S, x); c.stroke(); }
@@ -167,25 +193,48 @@ function paintFloor() {
   for (let i = 0; i < d.length; i += 4) { const n = (R() - 0.5) * amp; d[i] += n; d[i + 1] += n; d[i + 2] += n; }
   c.putImageData(img, 0, 0);
   floorTex.needsUpdate = true;
-  floorTex.repeat.set(rnd(2, 12), rnd(2, 12)); floorTex.rotation = rnd(0, Math.PI); floorTex.offset.set(R(), R());
+  // woven loops must stay carpet-sized (about 4-8 mm), the other textures may scale freely
+  if (kind === 'woven') { const r = rnd(9, 18); floorTex.repeat.set(r, r * rnd(0.85, 1.15)); }
+  else floorTex.repeat.set(rnd(2, 12), rnd(2, 12));
+  floorTex.rotation = rnd(0, Math.PI); floorTex.offset.set(R(), R());
   floorMat.roughness = rnd(0.45, 1); floorMat.color.setRGB(1, 1, 1);
 }
 
 // ---------- pile ----------
 let pieces = []; // {key, mesh, mat}
-function clearPile() { for (const p of pieces) { scene.remove(p.mesh); p.mat.dispose(); } pieces = []; }
+let plates = []; // base plates under the pile: visible, occlude in the ID pass, never targets
+function clearPile() {
+  for (const p of pieces) { scene.remove(p.mesh); p.mat.dispose(); } pieces = [];
+  for (const m of plates) { scene.remove(m); m.material.dispose(); } plates = [];
+}
+const PLATE_COLS = [[0x237841, 5], [0x4B9F4A, 3], [0xA0A5A9, 2], [0x6C6E68, 1], [0x0055BF, 0.5], [0xE4CD9E, 0.5]];
+let plateGeo = null;
+function addBasePlates(Rp) {
+  if (!plateGeo) plateGeo = basePlate(16, 16);
+  const n = ri(1, 4), side = 16 * P, ox = rnd(-side, 0), oz = rnd(-side, 0), rot = rnd(0, Math.PI);
+  for (let i = 0; i < n; i++) {
+    const m = new THREE.Mesh(plateGeo, new THREE.MeshPhysicalMaterial({ roughness: rnd(0.35, 0.7), clearcoat: 0.2 }));
+    m.material.color.set(wpick(PLATE_COLS)[0]);
+    const gx = i % 2, gz = Math.floor(i / 2), x = ox + gx * side + side / 2, z = oz + gz * side + side / 2;
+    m.position.set(x * Math.cos(rot) - z * Math.sin(rot), -0.7, x * Math.sin(rot) + z * Math.cos(rot)); // top surface at y=0
+    m.rotation.y = rot; m.receiveShadow = true; m.castShadow = false;
+    scene.add(m); plates.push(m);
+  }
+}
 
-let pileInBox = false;
+let pileInBox = false, pileScatter = false;
 function buildPile() {
   clearPile();
-  const inBox = R() < 0.4; pileInBox = inBox;
-  const N = inBox ? ri(110, 240) : ri(25, 190);
-  const layers = inBox ? rnd(3, 5) : rnd(0.5, 2.6);
+  const inBox = R() < 0.35; pileInBox = inBox;
+  // loose single layer on the floor, filmed from a flat angle (real photos: carpet, baseplates)
+  const scatter = !inBox && R() < 0.4; pileScatter = scatter;
+  const N = inBox ? ri(110, 240) : scatter ? ri(15, 70) : ri(25, 190);
+  const layers = inBox ? rnd(3, 5) : scatter ? rnd(0.25, 0.6) : rnd(0.5, 2.6);
   let Rp = Math.sqrt(N * 330 / (Math.PI * layers)); // mm
   let hx = 0, hz = 0;
   if (inBox) { const A = N * 330 / layers, asp = rnd(1.1, 1.6); hx = Math.sqrt(A * asp) / 2; hz = hx / asp; Rp = Math.max(hx, hz); }
   const keys = [];
-  const n24 = inBox ? ri(7, 14) : ri(3, 8);
+  const n24 = inBox ? ri(7, 14) : scatter ? ri(2, 5) : ri(3, 8);
   for (let i = 0; i < n24; i++) keys.push('b2x4');
   while (keys.length < N) keys.push(wpick(CAT)[0]);
   // shuffle: otherwise every 2x4 spawns in the bottom layer and ends up buried
@@ -213,8 +262,9 @@ function buildPile() {
     if (inBox) b.position.set(rnd(-hx, hx) * 0.085, y, rnd(-hz, hz) * 0.085); else b.position.set(Math.cos(a) * r, y, Math.sin(a) * r);
     // bias: most pieces land flat (studs up / down), some on their sides
     const mode = R();
+    // upside down more often than before: red 2x3 / 2x4 seen from below were frequent in real photos
     if (mode < 0.45) b.quaternion.setFromEuler(rnd(-0.3, 0.3), rnd(0, 6.28), rnd(-0.3, 0.3));
-    else if (mode < 0.6) b.quaternion.setFromEuler(Math.PI + rnd(-0.3, 0.3), rnd(0, 6.28), rnd(-0.3, 0.3));
+    else if (mode < 0.68) b.quaternion.setFromEuler(Math.PI + rnd(-0.3, 0.3), rnd(0, 6.28), rnd(-0.3, 0.3));
     else b.quaternion.setFromEuler(rnd(0, 6.28), rnd(0, 6.28), rnd(0, 6.28));
     b.velocity.set(rnd(-5, 5), rnd(-10, 0), rnd(-5, 5));
     world.addBody(b); bodies.push(b);
@@ -233,10 +283,11 @@ function buildPile() {
     scene.add(mesh);
     pieces.push({ key, mesh, mat });
   });
+  if (!inBox && R() < (scatter ? 0.5 : 0.25)) addBasePlates(Rp);
   return Rp;
 }
 
-const LOOKALIKE = new Set(['b2x3', 'b1x4', 'b1x2', 'b2x2', 'b1x6', 'b2x6', 'p2x4', 'p2x3']);
+const LOOKALIKE = new Set(['b2x3', 'b1x4', 'b1x2', 'b2x2', 'b1x6', 'b2x6', 'p2x4', 'p2x3', 's2x2', 's4x2', 's2x3', 'fence']);
 function colourPile() {
   const redHeavy = R() < 0.15;
   const idx24 = pieces.map((p, i) => p.key === 'b2x4' ? i : -1).filter(i => i >= 0);
@@ -293,7 +344,10 @@ function setupView(Rp) {
   // look at a point in the pile
   const a = rnd(0, 6.28), r = Math.sqrt(R()) * Rp * 0.7;
   const tgt = new THREE.Vector3(Math.cos(a) * r, rnd(0, 15), Math.sin(a) * r);
-  const elev = THREE.MathUtils.degToRad(pileInBox ? rnd(62, 89.5) : R() < 0.35 ? rnd(72, 89.5) : rnd(35, 72)), az = rnd(0, 6.28);
+  const er = R();
+  const elev = THREE.MathUtils.degToRad(pileInBox ? rnd(62, 89.5)
+    : pileScatter ? (er < 0.45 ? rnd(20, 42) : er < 0.8 ? rnd(42, 70) : rnd(70, 89.5))
+    : er < 0.35 ? rnd(72, 89.5) : er < 0.85 ? rnd(35, 72) : rnd(22, 35)), az = rnd(0, 6.28);
   const viewH = rnd(110, Math.max(160, Math.min(650, Rp * 2.6)));
   const dist = (viewH / 2) / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   camera.position.set(tgt.x + dist * Math.cos(elev) * Math.cos(az), tgt.y + dist * Math.sin(elev), tgt.z + dist * Math.cos(elev) * Math.sin(az));
@@ -318,16 +372,21 @@ function setupView(Rp) {
 
 // ---------- ID pass for labels ----------
 const idMats = [];
+const occluder = new THREE.MeshBasicMaterial({ toneMapped: false, color: 0x000000 });
 function idMat(i) { if (!idMats[i]) idMats[i] = new THREE.MeshBasicMaterial({ toneMapped: false, color: new THREE.Color().setRGB(((i + 1) & 255) / 255, ((i + 1) >> 8) / 255, 1, THREE.LinearSRGBColorSpace) }); return idMats[i]; }
 function idRender(W, H, only = -1) {
   idRT.setSize(W, H);
   const bg = scene.background, env = scene.environment;
   scene.background = null; scene.environment = null; floor.visible = false;
   pieces.forEach((p, i) => { p.mesh.material = idMat(i); p.mesh.visible = only < 0 || only === i; });
+  // base plates occlude (their studs can hide brick edges) but never count; hidden in the solo pass
+  const plateMats = plates.map(m => m.material);
+  plates.forEach(m => { m.material = occluder; m.visible = only < 0; });
   renderer.setRenderTarget(idRT); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scene, camera);
   const buf = new Uint8Array(W * H * 4); renderer.readRenderTargetPixels(idRT, 0, 0, W, H, buf);
   renderer.setRenderTarget(null);
   pieces.forEach(p => { p.mesh.material = p.mat; p.mesh.visible = true; });
+  plates.forEach((m, i) => { m.material = plateMats[i]; m.visible = true; });
   scene.background = bg; scene.environment = env; floor.visible = true;
   return buf;
 }

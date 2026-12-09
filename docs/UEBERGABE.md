@@ -10,8 +10,25 @@ Live-Erkennung ist der Kern. Der Besitzer schreibt Deutsch: bitte auf Deutsch an
 
 ## Stand
 
-- Ein Teil: roter 2×4-Stein. Modell aus Runde 3 in `weights/rot2x4_v3.pt`, als ONNX in `app/model.json`.
-  Runde 2 bleibt als `weights/rot2x4_v2.pt` zum Vergleich.
+- Ein Teil: roter 2×4-Stein. Modell aus Runde 4 in `weights/rot2x4_v4.pt`, als ONNX in `app/model.json`.
+  Runde 2 und 3 bleiben als `weights/rot2x4_v2.pt` und `weights/rot2x4_v3.pt` zum Vergleich.
+- Runde 4 (9.12.2026, lokal auf der RTX 2070): 6000 neue Renderbilder in 16 min, 30 Epochen ab Runde 3 in 12,5 min.
+  Generator-Änderungen in `gen/scene.js`, gezielt nach den Fehlern auf echten Fotos:
+  - 40 % der Haufen außerhalb von Kisten sind lockere Einzellagen, oft flach von der Seite (20–42°) fotografiert.
+  - Grüne/graue 16×16-Grundplatten unter manchen Haufen, neuer Boden „woven“ (Schlingenteppich in Teppichgröße).
+  - Mehr Steine von unten (23 % statt 15 %), mehr 2×3; rote Verwechsler jetzt auch Dachsteine und ein Gitterzaun.
+- Messung an echten Fotos mit `tools/evaltest.py` (Labels lokal in `work/real1` (6 Fotos, 15 rote 2×4)
+  und `work/real2` (16 Fotos, 23 rote 2×4), „unklar“ zählt weder als Treffer noch als Fehler):
+
+  | Schwelle | Runde 3 gefunden | Runde 3 falsch | Runde 4 gefunden | Runde 4 falsch |
+  |---|---|---|---|---|
+  | 0,4 | 33/38 | 4 | 35/38 | 6 |
+  | 0,5 | 30/38 | 3 | 33/38 | 2 |
+  | 0,6 | 24/38 | 1 | 33/38 | 2 |
+
+  Von Hand nachgesehen bei 0,5 sind bei Runde 4 drei Treffer wirklich falsch: ein roter 2×6, das rote Gitter, ein roter 2×3 von unten.
+  Die Labels entstanden aus Vorschlägen von Runde 3; was Runde 4 neu findet, kann als „falsch“ oder „unklar“ zählen.
+  Gerenderte Prüfbilder von Runde 4 (neue Daten): mAP50 0,74.
 - Die App in `app/` zeigt das Live-Kamerabild mit Markierungen (siehe README „App“) und kann einzelne Fotos
   gründlich durchsuchen (ganzes Bild plus 4 Ausschnitte). Standard-Schwelle 50 %.
   Eine Kopie läuft als Claude-Artifact, dort ist die Kamera gesperrt, deshalb dort nur der Foto-Modus.

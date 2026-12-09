@@ -5,7 +5,7 @@ und die App markiert **live im Kamerabild** die Teile, die du brauchst. Egal ob 
 oder ausgebreitet, auch wenn sich die Kamera bewegt.
 
 Aktueller Stand: Machbarkeitstest mit einem Teil, dem **roten 2×4-Stein**, im Live-Kamerabild und auf Fotos.
-Das Modell aus Runde 3 liegt in `weights/rot2x4_v3.pt`, das aus Runde 2 in `weights/rot2x4_v2.pt`.
+Das Modell aus Runde 4 liegt in `weights/rot2x4_v4.pt` und steckt in der App; Runde 3 und 2 liegen zum Vergleich daneben. Runde 4 findet auf 22 echten Fotos bei 50 % Schwelle 33 von 38 roten 2×4 (Runde 3: 30), mit 2 Fehlalarmen (Runde 3: 3). Messen: `python tools/evaltest.py <model.onnx> <Ordner mit NN.jpg und labels/>`.
 
 Test auf 6 echten Handyfotos (volle Kiste und Teppich), Foto-Modus, 50 % Mindest-Sicherheit,
 beide Modelle nach denselben Regeln gezählt („unklar“: Stein von der Seite, 1×4 oder 2×4 nicht zu unterscheiden):
@@ -82,7 +82,7 @@ Kontrolle (zeichnet die Markierungen ein): `python tools/sheet.py work/data/imag
 ```bash
 python tools/train.py --data work/data --name v1 --epochs 40
 # weitertrainieren auf neuen Daten:
-python tools/train.py --data work/data3 --name v4 --init weights/rot2x4_v3.pt --epochs 30
+python tools/train.py --data work/data5 --name v5 --init weights/rot2x4_v4.pt --epochs 30
 ```
 
 Ergebnisse stehen in `work/runs/<name>/`. Wichtigste Zahl ist `metrics/mAP50(B)` in `results.csv`.
