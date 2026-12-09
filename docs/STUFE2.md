@@ -127,3 +127,27 @@ cd gen && MODE=set GPU=1 HEADLESS=1 node run.cjs ../work/data_set1 50001 1000 4 
   Teile; viele davon werden eher übersehen als verwechselt.
 - **Noch nicht an echten Fotos gemessen.** Dafür braucht es Fotos von Jans Set 71780 (Teile ausgebreitet und im
   Haufen), die dann beschriftet werden wie `work/real2`.
+
+### Zweites Set-Modell `set1b` (9.12.2026)
+
+- Weitere 6000 Bilder (Seeds 60001–61000) zu `work/data_set1` (jetzt 12000, Validierung 1200 Bilder),
+  80 Epochen ab `set1a`.
+- Fairer Vergleich auf derselben Validierung: mAP50 **0,861** (`set1a`: 0,756). Alle 16 Klassen besser.
+- Je Klasse (mAP50): Grundplatte 1,00, Scheibe 0,99, Stufenkeil 0,96, Rundstein 0,96, Platte 4×4 0,95,
+  Platte 2×4 mit Loch 0,92, Keilplatte 0,90, Keil 3×2 0,88, Bogen 4×2 0,88, Bogen 4×1 0,84, Stein 1×2 seitlich 0,84,
+  Platte 2×2 seitlich 0,79, Platte 2×4 0,75, Platte 1×4 0,73, Bogen 2×2 0,71, Bogen 1×2 0,68.
+- Schwach bleiben flache Platten und die kleinen Bögen. Nächster Hebel: echte Fotos von 71780.
+- In der App als `app/model_71780.json` (source `set1b`).
+
+### App: Set-Modus (9.12.2026)
+
+- Oben in der App: „Roter 2×4“ oder „Set 71780 · Kais Ninja-Rennwagen“. Die Wahl wird im Browser gespeichert.
+- Set-Modus lädt `app/model_71780.json` (Export mit `python tools/export.py <best.pt> 512 model_71780.json`,
+  Klassen kommen aus dem Modell), zeigt die Teileliste mit Farbe, Anzahl und Teilenummer und schreibt den
+  Kurznamen unter jede Markierung.
+- **Abhaken:** Der Knopf je Teil zählt 0/4 → 1/4 → … weiter; volle Teile werden nicht mehr markiert.
+  Stand bleibt im Browser (localStorage), „Alles zurücksetzen“ löscht ihn.
+- **Farbe prüfen** (an, abschaltbar): Die Mitte des Rahmens muss zur Farbe aus der Teileliste passen
+  (einfache HSV-Regeln für Rot, Schwarz, Hellorange, Hellgrau, Beige; Scheibe ohne Prüfung). Auf einem gerenderten
+  Prüfbild mit Teilen in Zufallsfarben (25 Zielteile): mit `set1b` 21 Treffer ohne, 9 mit Farbprüfung. An echten Fotos und Kunstlicht noch nicht geprüft.
+- Getestet lokal (Playwright, WASM): Umschalten, Bild, Abhaken, Live, Neuladen, keine Fehler.
