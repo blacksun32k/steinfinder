@@ -36,11 +36,18 @@ Live-Erkennung ist der Kern. Der Besitzer schreibt Deutsch: bitte auf Deutsch an
   - Fehler behoben: Alle 2×4 wurden zuerst gespawnt und lagen deshalb immer ganz unten im Haufen.
   - 40 % der Haufen sind dicht gepackte Kisten (`inBox`), von oben fotografiert.
   - Verwechsler (2×3, 1×4, 1×2, 2×2, 2×4-Platten …) sind oft rot (`LOOKALIKE`).
-- Nächster Trainingsschritt: von Runde 3 aus auf den Bildern von Runde 2 und 3 zusammen weitertrainieren,
-  damit die lockeren Haufen nicht schlechter werden. Läuft gerade in der Cloud (`v3b`, 2 Stunden).
-  Die Daten liegen nur in der Cloud (`work/` ist nicht im Repository), die von Runde 2 stammen noch vom alten Generator.
-  Auf der RTX 2070 geht es viel schneller: mit `GPU=1` zwei Sätze mit dem aktuellen Generator rendern
-  (z. B. Seeds 1–600 und 5001–5600), zusammenlegen und mit `--init weights/rot2x4_v3.pt` trainieren.
+- Runde 3b (nur in der Cloud, `work/runs/v3b`, nicht im Repository): von Runde 3 aus 11 Epochen auf den Bildern
+  von Runde 2 und 3 zusammen weitertrainiert.
+  - Gerenderte Prüfbilder besser als alle bisherigen: Kisten-Daten 0,67, Haufen-Daten 0,80.
+  - Echte Fotos bei 50 %: 21 Markierungen, 14 richtig, 3 falsch, 4 unklar. Also wieder wie Runde 2.
+  - Den 2×4 mit Noppen nach oben auf dem Teppich übersieht 3b wieder (unter 0,05).
+  - Deshalb bleibt Runde 3 in der App.
+- Lehre daraus: Bessere Werte auf Renderbildern sagen wenig über echte Fotos.
+  Mit nur 6 echten Fotos lässt sich zwischen zwei Modellen kaum sicher entscheiden.
+  Nächster Schritt: mehr echte Testfotos (20 bis 30, mit und ohne roten 2×4, Kiste von oben, Teppich schräg,
+  Noppen oben und unten), dann gezielt am Generator arbeiten:
+  - mehr schräge, flache Blicke auf Steine mit Noppen nach oben auf strukturiertem Boden;
+  - mehr rote 2×3 von unten als Verwechsler.
 
 ## Einrichten auf dem Desktop (Windows 11, RTX 2070 mit 8 GB)
 
