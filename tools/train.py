@@ -12,6 +12,7 @@ def main():
     ap.add_argument('--data', required=True, help='dataset folder with images/{train,val} and labels/{train,val}')
     ap.add_argument('--name', default='run', help='run name, results go to work/runs/<name>')
     ap.add_argument('--init', default='yolo11n.pt', help='start weights (pretrained yolo11n.pt or an earlier best.pt)')
+    ap.add_argument('--names', default=None, help='comma-separated class names, e.g. 1x1,1x2,...,2x8 (default: rot_2x4)')
     ap.add_argument('--imgsz', type=int, default=512)
     ap.add_argument('--epochs', type=int, default=40)
     ap.add_argument('--hours', type=float, default=None, help='time budget; overrides --epochs')
@@ -24,7 +25,8 @@ def main():
 
     root = Path(__file__).resolve().parent.parent
     data = Path(a.data).resolve()
-    names = {0: 'rot_2x4'}
+    # Stufe 2 (gen MODE=all): one class per brick shape, same order as SHAPES in gen/scene.js
+    names = dict(enumerate(a.names.split(','))) if a.names else {0: 'rot_2x4'}
     yaml = data / 'data.yaml'
     yaml.write_text(f"path: {data}\ntrain: images/train\nval: images/val\nnames: {names}\n")
     device = a.device or ('0' if torch.cuda.is_available() else 'mps' if torch.backends.mps.is_available() else 'cpu')

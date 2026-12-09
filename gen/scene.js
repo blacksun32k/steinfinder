@@ -118,6 +118,10 @@ const CAT = [
   ['cone', cone, 1], ['beam5', () => beam(5), 2], ['beam7', () => beam(7), 1], ['beam9', () => beam(9), 1],
   ['tire', tire, 1], ['bar', bar, 1], ['head', headPiece, 0.6], ['fence', fence, 1.5],
 ];
+// Stufe 2, mode 'all': every full-height brick of these shapes is labelled, class = index here, any colour
+const SHAPES = ['b1x1', 'b1x2', 'b1x3', 'b1x4', 'b1x6', 'b1x8', 'b2x2', 'b2x3', 'b2x4', 'b2x6', 'b2x8'];
+const DISTRACT = CAT.filter(c => !SHAPES.includes(c[0]));
+let MODE = 'red';
 const GEO = {};
 const geo = key => GEO[key] || (GEO[key] = CAT.find(c => c[0] === key)[1]());
 
@@ -234,8 +238,13 @@ function buildPile() {
   let hx = 0, hz = 0;
   if (inBox) { const A = N * 330 / layers, asp = rnd(1.1, 1.6); hx = Math.sqrt(A * asp) / 2; hz = hx / asp; Rp = Math.max(hx, hz); }
   const keys = [];
-  const n24 = inBox ? ri(7, 14) : scatter ? ri(2, 5) : ri(3, 8);
-  for (let i = 0; i < n24; i++) keys.push('b2x4');
+  if (MODE === 'all') {
+    // balanced shapes, the rest plates / slopes / technic etc. as unlabelled distractors
+    while (keys.length < N) keys.push(R() < 0.65 ? pick(SHAPES) : wpick(DISTRACT)[0]);
+  } else {
+    const n24 = inBox ? ri(7, 14) : scatter ? ri(2, 5) : ri(3, 8);
+    for (let i = 0; i < n24; i++) keys.push('b2x4');
+  }
   while (keys.length < N) keys.push(wpick(CAT)[0]);
   // shuffle: otherwise every 2x4 spawns in the bottom layer and ends up buried
   for (let i = keys.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [keys[i], keys[j]] = [keys[j], keys[i]]; }
@@ -288,7 +297,23 @@ function buildPile() {
 }
 
 const LOOKALIKE = new Set(['b2x3', 'b1x4', 'b1x2', 'b2x2', 'b1x6', 'b2x6', 'p2x4', 'p2x3', 's2x2', 's4x2', 's2x3', 'fence']);
+function colourAll() {
+  // every shape brick is a target in any solid colour; reds as often as in real collections
+  const targets = [];
+  pieces.forEach((p, i) => {
+    let col, trans = false;
+    if (R() < 0.1) col = wpick(REDS)[0];
+    else if (!SHAPES.includes(p.key) && R() < 0.04) { col = wpick(TRANS)[0]; trans = true; }
+    else col = R() < 0.15 ? wpick(HARD)[0] : wpick(PAL)[0];
+    if (p.key.startsWith('beam') && R() < 0.7) col = pick([0x05131D, 0xA0A5A9, 0x6C6E68]);
+    if (p.key === 'tire') col = 0x1B1B1B;
+    setColour(p, col, trans);
+    if (SHAPES.includes(p.key)) targets.push(i);
+  });
+  return targets;
+}
 function colourPile() {
+  if (MODE === 'all') return colourAll();
   const redHeavy = R() < 0.15;
   const idx24 = pieces.map((p, i) => p.key === 'b2x4' ? i : -1).filter(i => i >= 0);
   // how many red 2x4 in this view
@@ -414,8 +439,8 @@ function postprocess(W, H) {
   return post.toDataURL('image/jpeg', rnd(0.6, 0.95));
 }
 
-window.genPile = function (seed, views = 4) {
-  R = mulberry32(seed);
+window.genPile = function (seed, views = 4, mode = 'red') {
+  R = mulberry32(seed); MODE = mode;
   const t0 = performance.now();
   const Rp = buildPile();
   const tPhys = performance.now() - t0;
@@ -430,6 +455,14 @@ window.genPile = function (seed, views = 4) {
       const all = stats(idRender(W, H), W, H, targets);
       for (const t of targets) {
         const s = all.get(t + 1); if (s.n === 0) continue;
+        if (MODE === 'all') {
+          // no recolouring possible here: label what is clearly visible, leave hidden pieces as background
+          if (s.n < 40) continue;
+          const fr = inFrame(pieces[t].mesh); if (fr < 0.6) continue;
+          const solo = stats(idRender(W, H, t), W, H, [t]).get(t + 1), vis = s.n / Math.max(1, solo.n);
+          if (vis >= 0.45) labels.push([SHAPES.indexOf(pieces[t].key), (s.x0 + s.x1 + 1) / 2 / W, (s.y0 + s.y1 + 1) / 2 / H, (s.x1 - s.x0 + 1) / W, (s.y1 - s.y0 + 1) / H, +vis.toFixed(2)]);
+          continue;
+        }
         const solo = stats(idRender(W, H, t), W, H, [t]).get(t + 1);
         const vis = s.n / Math.max(1, solo.n), fr = inFrame(pieces[t].mesh);
         if (vis >= 0.5 && fr >= 0.6 && s.n >= 40) {

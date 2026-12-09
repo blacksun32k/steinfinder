@@ -91,7 +91,8 @@ Live-Erkennung ist der Kern. Der Besitzer schreibt Deutsch: bitte auf Deutsch an
    - Markierungen mit einfachem Tracking von Bild zu Bild glätten.
    - Bilder pro Sekunde auf dem Handy messen.
    - Veröffentlichen über GitHub Pages, z. B. mit einem GitHub-Actions-Workflow, der `app/` ausliefert.
-2. **Mehr Teile**
+2. **Mehr Teile** (begonnen am 9.12.2026, Plan und Stand in [`docs/STUFE2.md`](STUFE2.md): Formen-Modell für 11 Grundsteine,
+   Farbe aus den Pixeln; findet rote 2×4 auf echten Fotos fast so gut wie das Spezialmodell)
    - Ablauf: zuerst ein Detektor für „irgendein Teil“, dann Erkennung, welches Teil und welche Farbe.
    - Farbe getrennt von der Form bestimmen, z. B. über die Rebrickable-Farbwerte. Spart viele Trainingsdaten.
    - Für die Teile-Erkennung lieber Ähnlichkeitssuche (Embeddings) als feste Klassen:

@@ -1,5 +1,5 @@
 // Drives scene.html in headless Chromium and writes a YOLO dataset.
-// usage: node run.cjs <outDir> <startSeed> <numPiles> [workers] [views]
+// usage: node run.cjs <outDir> <startSeed> <numPiles> [workers] [views]   (env MODE=all: label all 11 brick shapes, Stufe 2)
 const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 
@@ -26,7 +26,7 @@ const TYPES = { '.html': 'text/html', '.js': 'application/javascript', '.mjs': '
     await page.waitForFunction('window.ready === true', null, { timeout: 60000 });
     while (next < end) {
       const seed = next++;
-      const r = await page.evaluate(([s, v]) => window.genPile(s, v), [seed, +views]);
+      const r = await page.evaluate(([s, v, m]) => window.genPile(s, v, m), [seed, +views, process.env.MODE || 'red']);
       const split = seed % 10 === 0 ? 'val' : 'train';
       r.views.forEach((v, i) => {
         const name = `p${String(seed).padStart(6, '0')}_${i}`;
