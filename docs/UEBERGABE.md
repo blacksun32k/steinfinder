@@ -42,6 +42,11 @@ Live-Erkennung ist der Kern. Der Besitzer schreibt Deutsch: bitte auf Deutsch an
   - Echte Fotos bei 50 %: 21 Markierungen, 14 richtig, 3 falsch, 4 unklar. Also wieder wie Runde 2.
   - Den 2×4 mit Noppen nach oben auf dem Teppich übersieht 3b wieder (unter 0,05).
   - Deshalb bleibt Runde 3 in der App.
+- Handy-Messung (09.12.2026, Live-Kamera, „Gründlich suchen“ an): WebGPU, 3,6–4,7 Erkennungen/s, 212–275 ms.
+  Volle Kiste aus großer Entfernung: 0 Treffer, die Steine sind dann zu klein. Näher rangehen.
+- Zweiter echter Testsatz (16 Fotos, nur lokal in `work/real2/`, YOLO-Labels in `labels/`): 23 rote 2×4, 23 unklare Stellen
+  (zählen nicht). Runde 3 bei 0,5: 18 von 23 gefunden, 2 falsch; bei 0,4: 20 von 23, 2 falsch.
+  Die Labels entstanden aus Modellvorschlägen ab 12 % plus Suche nach roten Flächen, ganz übersehene Steine können fehlen.
 - Lehre daraus: Bessere Werte auf Renderbildern sagen wenig über echte Fotos.
   Mit nur 6 echten Fotos lässt sich zwischen zwei Modellen kaum sicher entscheiden.
   Nächster Schritt: mehr echte Testfotos (20 bis 30, mit und ohne roten 2×4, Kiste von oben, Teppich schräg,
@@ -62,7 +67,8 @@ Live-Erkennung ist der Kern. Der Besitzer schreibt Deutsch: bitte auf Deutsch an
 
 ## Nächste Schritte (Fahrplan)
 
-1. **Live-Version mit dem roten 2×4** (gebaut am 8.12.2026, siehe README „App“; offen: Messung am Handy, Freischaltung von GitHub Pages)
+1. **Live-Version mit dem roten 2×4** (gebaut am 8.12.2026, online seit 9.12.2026 unter
+   https://blacksun32k.github.io/steinfinder/, am Handy gemessen: WebGPU, gründlich 3,6–4,7 Erkennungen/s)
    - Kamera per `getUserMedia`, ein Erkennungsdurchgang pro Bild.
    - onnxruntime-web mit WebGPU, WASM als Rückfall.
    - Markierungen mit einfachem Tracking von Bild zu Bild glätten.
@@ -76,6 +82,31 @@ Live-Erkennung ist der Kern. Der Besitzer schreibt Deutsch: bitte auf Deutsch an
 3. **Set-Modus:** Setnummer, Teileliste über die Rebrickable-Daten, nur diese Teile markieren.
    Schritt für Schritt über LDraw-Modelle der Sets.
 4. **Katalog erweitern** mit echter Teilegeometrie aus der LDraw-Bibliothek (three.js hat `LDrawLoader`).
+5. **Laser-Zeiger** (Idee vom 9.12.2026): Ein Lichtpunkt zeigt auf den gefundenen Stein und bleibt drauf.
+   - Erst angehen, wenn die Erkennung verlässlicher ist (heute bei 0,5: 18 von 23 echten 2×4).
+     Ein Zeiger, der sicher auf den falschen Stein zeigt, hilft nicht.
+   - Aufbau: feste Kamera über der Fläche (altes Handy oder USB-Kamera am Stativ), daneben ein
+     Schwenk-Neige-Kopf mit Laser. Mit der Kamera in der Hand geht es nicht, weil die Lage von Laser
+     zu Kamera bekannt sein muss.
+   - Teileliste (zusammen etwa 15–25 €):
+
+     | Teil | Wofür | ca. Preis |
+     |---|---|---|
+     | ESP32-Entwicklungsboard (z. B. ESP32-DevKitC) | steuert die Servos, Bluetooth zur Web-App | 6–8 € |
+     | 2 Mikroservos SG90 + Schwenk-Neige-Halterung (Pan-Tilt-Kit) | richtet den Laser aus | 5–8 € |
+     | Laser-Diodenmodul 5 V, **Klasse 1 oder 2 (höchstens 1 mW)**, rot oder grün | Lichtpunkt | 2–4 € |
+     | Steckbrett, Steckkabel, USB-Netzteil 5 V/2 A | Verbindung, Strom für Servos | 3–5 € |
+     | Schalter oder Taster | Laser aus | 1 € |
+
+     Statt Laser geht auch eine helle LED mit kleiner Linse: größerer Fleck, aber völlig harmlos.
+   - Ablauf in der App: Die App findet den Stein und schickt per Web Bluetooth (Chrome, auch von GitHub Pages aus)
+     Zielwinkel an den ESP32. Der Laser springt per Knopf zum nächsten Stein.
+   - Kalibrierung: Der Laser fährt 4–9 Punkte an, die Kamera findet den Lichtpunkt, daraus entsteht
+     die Zuordnung Bildpunkt → Servowinkel (Homographie). Im Betrieb regelt die App nach: Sie sieht den Punkt
+     und schiebt ihn auf die Steinmitte.
+   - Sicherheit (Kinder spielen auf der Fläche): nur Klasse 1 oder 2, ein in der ESP32-Firmware fest
+     begrenzter Neigungsbereich, sodass der Laser nur auf die Fläche zeigen kann und nie auf Augenhöhe.
+     Laser geht aus, sobald kein Stein erkannt ist oder die App die Verbindung verliert. Aus-Schalter am Gerät.
 
 ## Quellen (nur mit passender Lizenz)
 
