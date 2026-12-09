@@ -235,6 +235,33 @@ let plates = []; // base plates under the pile: visible, occlude in the ID pass,
 function clearPile() {
   for (const p of pieces) { scene.remove(p.mesh); p.mat.dispose(); } pieces = [];
   for (const m of plates) { scene.remove(m); m.material.dispose(); } plates = [];
+  for (const m of glass) { scene.remove(m); m.material.dispose(); if (m.userData.ownGeo) m.geometry.dispose(); } glass = [];
+}
+// see-through things that are no parts (set mode, phone test 9.12.2026: the windscreen was "found" on box walls,
+// clear plant parts and an orange dome): visible in the photo, left out of the ID pass so nothing behind them is lost
+let glass = [];
+const GLASS_COLS = [[0xEEEEEE, 4], [0xF08F1C, 2], [0xC91A09, 1], [0x84B68D, 1], [0x0020A0, 1], [0xF5CD2F, 1], [0x9A6B3C, 1]];
+function glassMat() {
+  return new THREE.MeshPhysicalMaterial({ color: wpick(GLASS_COLS)[0], transparent: true, opacity: rnd(0.12, 0.5), roughness: rnd(0.05, 0.4),
+    clearcoat: rnd(0.3, 1), side: THREE.DoubleSide, depthWrite: false });
+}
+const domeGeo = new THREE.SphereGeometry(1, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2);
+function addGlass(inBox, hx, hz, Rp) {
+  if (inBox && R() < 0.8) { // walls of a clear storage box
+    const hgt = rnd(60, 160), th = 2.5;
+    for (const [x, z, ex, ez] of [[hx + 5, 0, th, 2 * hz + 10], [-hx - 5, 0, th, 2 * hz + 10], [0, hz + 5, 2 * hx + 10, th], [0, -hz - 5, 2 * hx + 10, th]]) {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(ex, hgt, ez), glassMat()); m.userData.ownGeo = true;
+      m.position.set(x, hgt / 2, z); scene.add(m); glass.push(m);
+    }
+  }
+  const nd = R() < 0.5 ? ri(1, 4) : 0; // domes, cups, clear blobs lying around
+  for (let i = 0; i < nd; i++) {
+    const r = rnd(8, 35), a = rnd(0, 6.28), d = Math.sqrt(R()) * Rp;
+    const m = new THREE.Mesh(domeGeo, glassMat()); m.scale.set(r, r * rnd(0.5, 1.2), r * rnd(0.8, 1.2));
+    m.position.set(Math.cos(a) * d, rnd(0, 6), Math.sin(a) * d);
+    if (R() < 0.4) m.rotation.set(rnd(-1.6, 1.6), rnd(0, 6.28), rnd(-1.6, 1.6));
+    scene.add(m); glass.push(m);
+  }
 }
 const PLATE_COLS = [[0x237841, 5], [0x4B9F4A, 3], [0xA0A5A9, 2], [0x6C6E68, 1], [0x0055BF, 0.5], [0xE4CD9E, 0.5]];
 let plateGeo = null;
@@ -264,7 +291,12 @@ function buildPile() {
   if (inBox) { const A = N * 330 / layers, asp = rnd(1.1, 1.6); hx = Math.sqrt(A * asp) / 2; hz = hx / asp; Rp = Math.max(hx, hz); }
   const keys = [];
   if (MODE === 'set') {
-    while (keys.length < N) { const r = R(); keys.push(r < 0.55 ? pick(SET_KEYS) : r < 0.75 ? pick(SET_SMALL) : wpick(SET_DISTRACT)[0]); }
+    // other LDraw parts (gen/ldraw_parts.txt) as unlabelled look-alikes: real piles are full of parts that are not in the set
+    const other = Object.keys(LGEO).filter(k => !SET_KEYS.includes(k) && !SET_SMALL.includes(k));
+    while (keys.length < N) {
+      const r = R();
+      keys.push(r < 0.45 ? pick(SET_KEYS) : r < 0.55 ? pick(SET_SMALL) : r < 0.8 && other.length ? pick(other) : wpick(SET_DISTRACT)[0]);
+    }
   } else if (MODE === 'any') {
     // hand-built catalogue plus every LDraw part that is loaded (gen/ldraw), all labelled as one class
     const L = Object.keys(LGEO);
@@ -325,17 +357,20 @@ function buildPile() {
     pieces.push({ key, mesh, mat });
   });
   if (!inBox && R() < (scatter ? 0.5 : 0.25)) addBasePlates(Rp);
+  if (MODE === 'set') addGlass(inBox, hx, hz, Rp);
   return Rp;
 }
 
 const LOOKALIKE = new Set(['b2x3', 'b1x4', 'b1x2', 'b2x2', 'b1x6', 'b2x6', 'p2x4', 'p2x3', 's2x2', 's4x2', 's2x3', 'fence']);
+const ROUND_WHITE = new Set(['ld6141', 'ld4073', 'ld3062b', 'ld4032', 'ld3941', 'ld14769', 'ld4070', 'ld98138', 'ld85861', 'ld2654', 'ld4589', 'ld3960', 'ld4740']);
 function colourAll() {
   // every shape brick is a target in any solid colour; reds as often as in real collections
   const targets = [];
   pieces.forEach((p, i) => {
     let col, trans = false;
     if (R() < 0.1) col = wpick(REDS)[0];
-    else if (!isTarget(p.key) && R() < 0.04) { col = wpick(TRANS)[0]; trans = true; }
+    else if (!isTarget(p.key) && R() < (MODE === 'set' ? 0.12 : 0.04)) { col = wpick(TRANS)[0]; trans = true; }
+    else if (MODE === 'set' && ROUND_WHITE.has(p.key) && R() < 0.35) col = 0xF4F4F4;
     else col = R() < 0.15 ? wpick(HARD)[0] : wpick(PAL)[0];
     if (p.key.startsWith('beam') && R() < 0.7) col = pick([0x05131D, 0xA0A5A9, 0x6C6E68]);
     if (p.key === 'tire') col = 0x1B1B1B;
@@ -441,11 +476,13 @@ function idRender(W, H, only = -1) {
   // base plates occlude (their studs can hide brick edges) but never count; hidden in the solo pass
   const plateMats = plates.map(m => m.material);
   plates.forEach(m => { m.material = occluder; m.visible = only < 0; });
+  glass.forEach(m => { m.visible = false; });
   renderer.setRenderTarget(idRT); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(scene, camera);
   const buf = new Uint8Array(W * H * 4); renderer.readRenderTargetPixels(idRT, 0, 0, W, H, buf);
   renderer.setRenderTarget(null);
   pieces.forEach(p => { p.mesh.material = p.mat; p.mesh.visible = !p.hide; });
   plates.forEach((m, i) => { m.material = plateMats[i]; m.visible = true; });
+  glass.forEach(m => { m.visible = true; });
   scene.background = bg; scene.environment = env; floor.visible = true;
   return buf;
 }

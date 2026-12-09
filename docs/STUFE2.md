@@ -173,3 +173,33 @@ cd gen && MODE=set GPU=1 HEADLESS=1 node run.cjs ../work/data_set1 50001 1000 4 
 - Doppelzählung: dasselbe Teil zählt erst wieder, wenn 0,7 s nichts im Rahmen war; ein anderes Teil sofort.
 - Getestet mit künstlichem Kamerabild (gehaltene Scheibe): zählen, rückgängig, erneut, „schon alle“. Mit echter Hand ungetestet.
 - Namensschilder dicht beieinanderliegender Treffer rutschen jetzt untereinander statt sich zu überdecken.
+
+### Echte Fotos: Fehlalarme im Haufen (9.12.2026 abends)
+
+- Jans Handytest: im echten Haufen fast nur falsche Treffer (Scheibe auf allem Durchsichtigen, Keile/Bögen auf fremden Teilen).
+- Neuer Prüfsatz `work/real3`: 65 Fotos von Jan (Haufen auf Teppich, in der Klarsicht-Kiste, sortierte Kisten), nur lokal.
+- `tools/evalfalse.py` zählt, wie viele Set-Teile ein Modell auf solchen Fotos meldet (App-Kachelung, Schwellen 65 %/85 %),
+  mit `COL=1` wie in der App mit Farbprüfung, und schreibt einen Kontaktbogen der Treffer zum Ansehen.
+- `set2a` auf `real3`: ohne Farbprüfung 8,2 Treffer pro Foto, mit Farbprüfung 1,9 – fast alle falsch
+  (Ausnahme: echte Gold-Klingen in Jans Gold-Kiste).
+- Generator `MODE=set` (für `set2b`): 94 weitere LDraw-Teile (`gen/ldraw_parts.txt`) als unbeschriftete Störteile, durchsichtige
+  Kistenwände und Kuppeln (im ID-Pass ausgeblendet), mehr durchsichtige und weiße runde Nicht-Ziele.
+
+### Prüfung mit Brickognize (9.12.2026)
+
+- Brickognize (brickognize.com, Piotr Rybak) erkennt ein einzelnes Teil auf einem Bild (rund 85 000 Teile), kostenlos für
+  private Nutzung, nur als Dienst im Netz (`https://api.brickognize.com/predict/parts/`, CORS offen). Ein ganzes Haufenfoto
+  taugt nicht: es nennt nur das größte Teil.
+- Test mit 20 Ausschnitten aus `real3` (Kandidaten von `set2a`): rund 15–17 nach Augenschein richtig benannt (bis zur
+  Druckvariante, z. B. 66955pb006), je ~0,5 s. Von 20 vermeintlichen Set-Teilen hätte es genau die 3 echten bestätigt.
+  Ausschnitte und Antworten: `work/brickognize_test`.
+- App (Set-Modus, Schalter „Mit Brickognize prüfen“, an): Foto → lokales Modell liefert bis zu 40 Kandidaten ab 30 %
+  (nach lokaler Farbprüfung) → je Ausschnitt eine Anfrage (4 parallel) → nur Teile, deren Nummer (ohne Druck-Suffix, plus
+  andere Formen wie 2436b für 28802) auf der Teileliste steht und deren Farbe passt, werden markiert. Brickognizes eigener
+  Rahmen ersetzt den Kandidatenrahmen; doppelte Treffer desselben Teils werden zusammengefasst.
+  Zwei echte Fotos: 11 bzw. 16 Kandidaten → 1 Stufenkeil (der echte) bzw. 3 Klingen (Gold-Kiste), je ~3 s.
+- Zählen: das lokale Modell merkt nur „es wird etwas gehalten“; Brickognize prüft den ganzen Rahmen in der Bildmitte und nimmt
+  das größte Teil darin. Antippen des Bildes prüft sofort. Meldungen: gezählt / „Nicht im Set: …“ / „Farbe passt nicht“ /
+  „Nicht sicher erkannt“. Ohne Internet: Foto zeigt Treffer ohne Prüfung, Zählen zählt nach dem lokalen Modell.
+- Live-Bild bleibt lokal (zu langsam für Anfragen je Bild).
+

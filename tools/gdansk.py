@@ -2,7 +2,7 @@
 # DOI 10.34808/anq4-rn44, https://mostwiedzy.pl/en/open-research-data/tagged-images-with-lego-bricks,202309140833448152311-0)
 # into a one-class YOLO dataset ("some part"). Reads straight from the downloaded zip, nothing is unpacked.
 #
-#   python tools/gdansk.py <02 - tagged1.zip> <out dir> [max side, default 1280]
+#   python tools/gdansk.py <02 - tagged1.zip | unpacked folder> <out dir> [max side, default 1280]
 #
 # Photos only (the renders in the zip are single bricks on white). Labels are PASCAL VOC boxes from labelImg.
 # The split into train/val is fixed by a hash of the file name, so it stays the same on every machine.
@@ -12,7 +12,12 @@ from PIL import Image, ImageOps
 
 zpath, out = sys.argv[1], sys.argv[2]
 MAX = int(sys.argv[3]) if len(sys.argv) > 3 else 1280
-z = zipfile.ZipFile(zpath)
+class Folder:   # the same data already unpacked: a folder that holds photos/ (and renders/)
+    def __init__(self, root): self.root = root
+    def namelist(self):
+        return [os.path.relpath(os.path.join(d, f), self.root).replace(os.sep, '/') for d, _, fs in os.walk(self.root) for f in fs]
+    def read(self, n): return open(os.path.join(self.root, n), 'rb').read()
+z = Folder(zpath) if os.path.isdir(zpath) else zipfile.ZipFile(zpath)
 names = z.namelist()
 xmls = {n[:-4]: n for n in names if n.lower().endswith('.xml') and '/photos/' in '/' + n.lower()}
 imgs = [n for n in names if n.lower().endswith(('.jpg', '.jpeg', '.png')) and n.rsplit('.', 1)[0] in xmls]
