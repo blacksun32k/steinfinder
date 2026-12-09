@@ -141,7 +141,9 @@ try {
   }));
 } catch (e) { if (MODE_HINT) console.error('ldraw', e.message); }
 const targetKeys = () => MODE === 'set' ? SET_KEYS : SHAPES;
-const classOf = key => MODE === 'set' ? SET_CLASSES.findIndex(c => c.includes(key.slice(2))) : SHAPES.indexOf(key);
+// mode 'any': every part is a target, one class ("some part"), for a class-agnostic detector
+const isTarget = key => MODE === 'any' || targetKeys().includes(key);
+const classOf = key => MODE === 'any' ? 0 : MODE === 'set' ? SET_CLASSES.findIndex(c => c.includes(key.slice(2))) : SHAPES.indexOf(key);
 let MODE = 'red';
 const GEO = {};
 const geo = key => key.startsWith('ld') ? LGEO[key] : GEO[key] || (GEO[key] = CAT.find(c => c[0] === key)[1]());
@@ -261,6 +263,10 @@ function buildPile() {
   const keys = [];
   if (MODE === 'set') {
     while (keys.length < N) { const r = R(); keys.push(r < 0.55 ? pick(SET_KEYS) : r < 0.75 ? pick(SET_SMALL) : wpick(SET_DISTRACT)[0]); }
+  } else if (MODE === 'any') {
+    // hand-built catalogue plus every LDraw part that is loaded (gen/ldraw), all labelled as one class
+    const L = Object.keys(LGEO);
+    while (keys.length < N) keys.push(L.length && R() < 0.45 ? pick(L) : wpick(CAT)[0]);
   } else if (MODE === 'all') {
     // balanced shapes, the rest plates / slopes / technic etc. as unlabelled distractors
     while (keys.length < N) keys.push(R() < 0.65 ? pick(SHAPES) : wpick(DISTRACT)[0]);
@@ -327,18 +333,18 @@ function colourAll() {
   pieces.forEach((p, i) => {
     let col, trans = false;
     if (R() < 0.1) col = wpick(REDS)[0];
-    else if (!targetKeys().includes(p.key) && R() < 0.04) { col = wpick(TRANS)[0]; trans = true; }
+    else if (!isTarget(p.key) && R() < 0.04) { col = wpick(TRANS)[0]; trans = true; }
     else col = R() < 0.15 ? wpick(HARD)[0] : wpick(PAL)[0];
     if (p.key.startsWith('beam') && R() < 0.7) col = pick([0x05131D, 0xA0A5A9, 0x6C6E68]);
     if (p.key === 'tire') col = 0x1B1B1B;
     setColour(p, col, trans);
     if (p.key === 'ld23448') setColour(p, wpick(TRANS)[0], true);   // windscreens are always transparent
-    if (targetKeys().includes(p.key)) targets.push(i);
+    if (isTarget(p.key)) targets.push(i);
   });
   return targets;
 }
 function colourPile() {
-  if (MODE === 'all' || MODE === 'set') return colourAll();
+  if (MODE === 'all' || MODE === 'set' || MODE === 'any') return colourAll();
   const redHeavy = R() < 0.15;
   const idx24 = pieces.map((p, i) => p.key === 'b2x4' ? i : -1).filter(i => i >= 0);
   // how many red 2x4 in this view
@@ -477,7 +483,16 @@ window.genPile = function (seed, views = 4, mode = 'red') {
     scene.updateMatrixWorld(true);
     const labels = []; let recoloured = 0;
     pieces.forEach(p => { p.hide = false; p.mesh.visible = true; });
-    if ((MODE === 'all' || MODE === 'set') && targets.length) {
+    if (MODE === 'any' && targets.length) {
+      // label every part that is at least 30 % visible; less visible parts stay in the heap unlabelled
+      const all = stats(idRender(W, H), W, H, targets);
+      for (const t of targets) {
+        const s = all.get(t + 1); if (s.n < 30) continue;
+        const fr = inFrame(pieces[t].mesh); if (fr < 0.5) continue;
+        const vis = s.n / Math.max(1, stats(idRender(W, H, t), W, H, [t]).get(t + 1).n);
+        if (vis >= 0.3) labels.push([0, (s.x0 + s.x1 + 1) / 2 / W, (s.y0 + s.y1 + 1) / 2 / H, (s.x1 - s.x0 + 1) / W, (s.y1 - s.y0 + 1) / H, +vis.toFixed(2)]);
+      }
+    } else if ((MODE === 'all' || MODE === 'set') && targets.length) {
       // a half-hidden or frame-cut 2x8 looks like a 2x6: such pieces are removed from the view, not left unlabelled
       let all = stats(idRender(W, H), W, H, targets); const keep = [];
       for (const t of targets) {
