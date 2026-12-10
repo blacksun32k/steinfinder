@@ -289,3 +289,14 @@ zum Teil glückliche Ausschnitte; das gilt vermutlich auch für einen Teil der F
 Code liegt in `work/index_mit_teil.html`, Modell in `work/models/model_teil_v2.json` bzw. `teil_v2.pt`.
 Folgerung: Mehr Kandidaten bringen wenig, solange die Antwort am Ausschnitt hängt. Ansatzpunkte wären mehrere Ausschnitte je Kandidat
 (Rand 5 % und 15 %) oder eine eigene, lokale Prüfung.
+
+### Eigener Prüfer aus den TU-Fotos (`tools/train_cls.py`, `tools/evalcls.py`, 10.12.2026)
+
+- yolo11n-cls, 374 Teile aus „LEGO bricks for training classification network“ (TU Danzig, CC BY 4.0, nur die echten Fotos,
+  46 514 / 5 149), Rückgrat von set2b übernommen (kein Download), 20 Epochen, 160 px: auf TU-Prüffotos top-1 0,58, top-5 0,85.
+- Auf 564 echten Ausschnitten aus Jans Haufen (Kandidaten der Messung oben, Brickognize als Vergleich): **1 von 325** gleich auf
+  Platz 1, 7 unter den ersten 5; keines der 34 Set-Teile erkannt. Unbrauchbar.
+- Grund: Die TU-Fotos zeigen ein einzelnes Teil vor weißem/grauem Grund, meist in einer Farbe pro Teil; in Jans Ausschnitten liegt
+  ringsum der Haufen. Für einen Offline-Prüfer bräuchte es Lernbilder mit Gewühl drumherum (z. B. freigestellte TU-Teile auf
+  Haufen-Hintergründe kleben oder Ausschnitte aus dem Generator).
+- Gewichte: `work/runs/cls1/weights/best.pt` (nicht im Repo).
