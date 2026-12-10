@@ -400,3 +400,33 @@ das Schild am unteren Bildrand fehlte ganz.
   einen freien Platz (frei von anderen Rahmen und Schildern) und bleiben im Bild.
 - Live-Bild: Sind Teile markiert, wird das Video ringsum sanft abgedunkelt (ein- und ausgeblendet, damit es nicht flackert).
   Nur im Ablauftest geprüft (keine Fehler), nicht als Bild.
+
+### Jans erstes echtes Protokoll und die Prüfkarte (10.12.2026, 22:13–22:24)
+
+**Protokoll** (`work/protokoll_2224`, 381 Einträge, Pixel mit WebGPU, Schwelle 75 %): 2 Fotos, ~10 min Live und Zählen,
+50 Zählprüfungen, davon 12 gezählt. Auffällig:
+- **Antippen beim Zählen prüfte den ganzen Führungsrahmen** (immer dieselbe Box, 367×653 px vom 720×1280-Bild). Lagen mehrere
+  Teile darin, nannte Brickognize das größte: angetippt war z. B. das Katana, geantwortet hat es „Brick 1×2×5“ (2454, zweimal),
+  „Plate 2×8“, „Brick 2×4“. Das sind die „richtiges Teil angetippt, aber falsch“-Fälle, die Jan beschreibt.
+- Platte 1×4 (3710): Form erkannt, Farbe laut Brickognize „Yellow“ statt Hellorange → dreimal „falsche Farbe“, einmal gezählt.
+- Die Handy-Erkennung tippt beim Zählen oft auf Windschutzscheibe (23448), Brickognize sieht dann etwas anderes.
+- Echte Set-Teile in der Hand wurden zuverlässig gezählt: Stufenkeil, Klinge, Katana, Lenkrad, Halter, Technikstein, Bogen 2×2.
+
+**Änderungen** (Jans Wunsch: markiertes Teil antippen, sehen was die App meint, selbst entscheiden; Hand-Zählen zurücknehmen):
+- **Prüfkarte**: Antippen eines markierten Teils (Foto, Trefferliste oder Live-Bild) zeigt das Teil im Bild neben dem Bild des
+  Set-Teils, Name, Farbe, Nummer, wie viele schon gefunden, und was Brickognize gesagt hat. „Richtig“ zählt (wie beim Zählen,
+  mit Rückgängig) und nimmt die Markierung weg, „Falsch“ nimmt nur die Markierung weg (im Live-Bild 20 s für diese Stelle).
+- **Antippen einer unmarkierten Stelle** (Foto und Live, mit Brickognize): Brickognize prüft genau diese Stelle (kleinster
+  Kandidat unter dem Finger, sonst ein Quadrat); ein Set-Teil öffnet die Prüfkarte, sonst kommt „Brickognize: … gehört nicht
+  zum Set“.
+- **Zählen**: Antippen prüft die Stelle unter dem Finger statt des ganzen Rahmens. Passt die Form, aber nicht die Farbe,
+  entscheidet Jan auf der Prüfkarte statt automatisch „falsch“. Bei „falsches Teil“ steht dabei, was Brickognize gesehen hat.
+  Das automatische Zählen beim Hinhalten bleibt, ist aber nicht mehr der Hauptweg.
+- Jedes Urteil kommt mit Bild ins Protokoll (`type: urteil`): Jans Entscheidungen sind beschriftete Fotos für späteres Training.
+- **Teileliste vollständig**: die 12 fehlenden Teilearten der BrickLink-Liste (Rad 2148, Gelenkplatte 30383, Rundplatte 1×1
+  4073, Pins 3673/32556, Hebelverbinder 6553, Griff-Fliese 2432, Gitterfliese 2412b, Clipplatten 44861/4085d, Lochring 18654,
+  Achse 3L 4519), jetzt 40 Einträge (6564/6565 zusammen) mit 89 Teilen. Das Handy-Modell kennt sie nicht; sie werden nur über
+  Brickognize erkannt (Kandidat oder angetippte Stelle), in der Liste steht „nur über Brickognize“. Bilder mit
+  `gen/partpic.cjs … <teile>` (neu: Teileauswahl, Farbe Gelb, 4085d mit der LDraw-Form 4085c); das Rad fehlt in LDraw und ist
+  gezeichnet. Auf Jans 21 Fotos ändert das nichts an den Treffern (gleiche Ergebnisse).
+- Getestet im Handyformat (Foto, Trefferliste, freie Stelle, Live, Zählen; Protokoll, Brickognize-Ausfälle): keine Fehler.

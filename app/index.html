@@ -98,6 +98,21 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red)}
 .fx b{font-size:22px;text-shadow:0 2px 6px rgba(0,0,0,.8)}.fx small{font-size:16px;text-shadow:0 2px 6px rgba(0,0,0,.8);max-width:90%}
 .fx.ok{--fxc:#2f9e44}.fx.wrong{--fxc:#e03131}.fx.full{--fxc:#f08c00}.fx.unsure{--fxc:#868e96}
 .fxbox{position:absolute;left:50%;bottom:78px;width:88px;margin-left:-44px;opacity:0}
+/* check card: tap a marked part, see which set part the app means, decide yourself */
+.pk{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;padding:10px;background:rgba(0,0,0,.45)}
+.pk[hidden]{display:none}
+.pkbox{position:relative;width:min(100%,440px);background:#fff;color:#1b1b1b;border-radius:18px;padding:14px 14px 12px;box-shadow:0 10px 30px rgba(0,0,0,.5);font:400 15px/1.35 Rubik,system-ui,sans-serif}
+.pkbox b{display:block;font-size:20px;font-weight:800;padding-right:44px}
+.pkbox small{display:block;font-size:14px;color:#444;margin-top:2px}
+.pkpics{display:grid;grid-template-columns:repeat(2,minmax(0,170px));justify-content:center;gap:10px;margin:10px 0 6px}
+.pkpics figure{margin:0;text-align:center;font-size:13px;color:#555}
+.pkimg{aspect-ratio:1;border-radius:12px;background:#eceef0;overflow:hidden;display:grid;place-items:center;margin-bottom:4px}
+.pkimg.seen{background:#000}
+.pkimg img,.pkimg canvas{width:100%;height:100%;object-fit:contain;display:block}
+.pkbtns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.pkbtns .btn{min-height:54px;font-size:18px;justify-content:center;color:#fff}
+#pkyes{background:#2f9e44;border-color:#2f9e44}#pkno{background:#e03131;border-color:#e03131}
+.pkx{position:absolute;right:8px;top:8px;width:44px;height:44px;border:0;border-radius:50%;background:#eceef0;font:700 24px/1 Rubik,system-ui,sans-serif;color:#333;cursor:pointer}
 .toast.on{display:flex}.toast.ok{box-shadow:inset 0 0 0 3px #2f9e44}.toast.warn{box-shadow:inset 0 0 0 3px #FFD43B}
 .toast button{min-height:44px;border:0;border-radius:10px;padding:0 12px;font:600 15px Rubik,system-ui,sans-serif;background:#fff;color:#1b1b1b;cursor:pointer;flex:none}
 @media(max-width:600px){.set{grid-template-columns:minmax(0,1fr)}.btn{flex:1 1 100%;justify-content:center}.want svg{width:50px;height:32px}}
@@ -186,7 +201,17 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red)}
     <p><b>Tipps:</b> Teile in einer Schicht ausbreiten, gutes Licht, von schräg oben filmen oder fotografieren, nicht zu weit weg. Im Live-Bild die Kamera langsam bewegen. „Anhalten“ hält das Bild fest und sucht darin gründlich.</p>
     <p>Set-Modus: Teileliste aus dem BrickLink-Katalog, 3D-Formen der Teile aus der LDraw-Bibliothek (CC BY 4.0). Das Set-Modell kennt die Teile bisher nur aus computergerenderten Bildern und schlägt im echten Haufen viele falsche Teile vor; die Prüfung mit Brickognize (brickognize.com) sortiert sie aus.</p>
     <p>Die Erkennung läuft auf deinem Gerät. Ausnahme: Ist im Set-Modus „Mit Brickognize prüfen“ an, gehen bei Fotos, im Live-Bild und beim Zählen Ausschnitte der gefundenen Teile (nicht das ganze Foto) an brickognize.com, einen kostenlosen Dienst für private Nutzung, der Lego-Teile erkennt. Das Modell wurde bisher nur mit computergenerierten 3D-Bildern trainiert. Bei echten Fotos kann es Steine übersehen oder ähnliche Teile markieren, etwa rote 2×4-Platten.</p>
-    <p>Stand der App: 10.12.2026 abends (Protokoll für die Fehlersuche, auffälligere Markierungen).</p>
+    <p>Stand der App: 10.12.2026 spätabends (Teil antippen und selbst entscheiden, alle Teile der Teileliste).</p>
+  </div>
+  <div class="pk" id="pk" role="dialog" aria-modal="true" aria-labelledby="pkt" hidden>
+    <div class="pkbox">
+      <button class="pkx" id="pkx" type="button" aria-label="Schließen">×</button>
+      <b id="pkt"></b>
+      <small id="pks"></small>
+      <div class="pkpics"><figure><div class="pkimg seen" id="pkseen"></div>Im Bild</figure><figure><div class="pkimg"><img id="pkref" alt=""></div>So sieht das Teil aus</figure></div>
+      <small id="pkbg"></small>
+      <div class="pkbtns"><button class="btn" id="pkno" type="button">✗ Falsch</button><button class="btn" id="pkyes" type="button">✓ Richtig</button></div>
+    </div>
   </div>
 </main>
 
@@ -200,11 +225,13 @@ let backend = 'WASM', gpuFailed = false;
 const S = 512, MIN = 0.08;
 const $ = id => document.getElementById(id);
 // ---------- what to search: the red 2x4 model, or a set (multi-class model + parts list) ----------
-const COL = { black: '#212121', trans: 'rgba(150,105,60,.55)', orange: '#F8BB3D', red: '#C91A09', grey: '#A0A5A9', tan: '#E4CD9E', brown: '#582A12', gold: 'linear-gradient(135deg,#7a5a1e,#d9b45a 55%,#8c6a26)' };
+const COL = { black: '#212121', trans: 'rgba(150,105,60,.55)', orange: '#F8BB3D', red: '#C91A09', grey: '#A0A5A9', tan: '#E4CD9E', brown: '#582A12', yellow: '#F2CD37', gold: 'linear-gradient(135deg,#7a5a1e,#d9b45a 55%,#8c6a26)' };
 // [part no, name, colour name, colour key, quantity, short tag, optional own minimum score]; order = model classes
 // minS: the set model was trained on renders only and labels unknown parts as set parts, so it needs more certainty
 // (phone test 9.12.2026: at 50 % nearly every hit in real piles was wrong)
-const SET71780 = { no: '71780', title: 'Set 71780', sub: 'Kais Ninja-Rennwagen EVO', minS: 0.65, parts: [
+// cls: the first 28 are classes of the set model; the rest (added 10.12.2026, Jan: "in der Anleitung sind noch mehr Teile")
+// are only known to Brickognize: they turn up when a candidate or a tapped spot is one of them
+const SET71780 = { no: '71780', title: 'Set 71780', sub: 'Kais Ninja-Rennwagen EVO', minS: 0.65, cls: 28, parts: [
   ['28324', 'Fahrzeug-Grundplatte 6×12', 'Schwarz', 'black', 1, 'Grundplatte'],
   ['23448', 'Windschutzscheibe 8×4×2', 'Transparent-Braun', 'trans', 1, 'Scheibe', 0.85],
   ['3031', 'Platte 4×4', 'Hellorange', 'orange', 2, 'Platte 4×4'],
@@ -233,6 +260,18 @@ const SET71780 = { no: '71780', title: 'Set 71780', sub: 'Kais Ninja-Rennwagen E
   ['61409', 'Schräge 2×1 mit Gitter', 'Schwarz', 'black', 2, 'Gitterschräge'],
   ['3023', 'Platte 1×2', 'Rotbraun', 'brown', 2, 'Platte 1×2'],
   ['99780', 'Winkel 1×2 – 1×2, umgedreht', 'Schwarz', 'black', 1, 'Winkel 1×2'],
+  ['2148', 'Rad 37×22 mit 5 Speichen', 'Schwarz', 'black', 4, 'Rad'],
+  ['30383', 'Gelenkplatte 1×2 mit 1 Finger', 'Hellgrau', 'grey', 6, 'Gelenkplatte'],
+  ['4073', 'Rundplatte 1×1', 'Perlgold', 'gold', 6, 'Rundplatte 1×1'],
+  ['3673', 'Technic-Pin', 'Gelb', 'yellow', 4, 'Pin'],
+  ['6553', 'Technic-Achsverbinder 2L mit Hebel', 'Schwarz', 'black', 2, 'Hebelverbinder'],
+  ['2432', 'Fliese 1×2 mit Griff', 'Hellgrau', 'grey', 2, 'Griff-Fliese'],
+  ['2412b', 'Gitterfliese 1×2', 'Perlgold', 'gold', 2, 'Gitterfliese'],
+  ['44861', 'Platte 1×2 mit Clip', 'Rot', 'red', 2, 'Clipplatte 1×2'],
+  ['4085d', 'Platte 1×1 mit Clip', 'Rotbraun', 'brown', 2, 'Clipplatte 1×1'],
+  ['18654', 'Technic-Lochring 1×1', 'Rotbraun', 'brown', 2, 'Lochring'],
+  ['32556', 'Technic-Pin 3L', 'Beige', 'tan', 2, 'Pin 3L'],
+  ['4519', 'Technic-Achse 3L', 'Hellgrau', 'grey', 1, 'Achse 3L'],
 ] };
 const MODES = { red: { file: 'model.json' }, '71780': { file: 'model_71780.json', set: SET71780 } };
 let mode = localStorage.getItem('sf_mode') === '71780' ? '71780' : 'red';
@@ -266,7 +305,7 @@ const COLTEST = {
   orange: (h, s, v) => h >= 28 && h <= 55 && s > 0.4 && v > 0.5, grey: (h, s, v) => s < 0.18 && v > 0.35 && v < 0.92,
   tan: (h, s, v) => h >= 25 && h <= 58 && s >= 0.12 && s <= 0.5 && v > 0.5, trans: () => true,
   brown: (h, s, v) => (h < 40 || h > 345) && s > 0.3 && v > 0.1 && v < 0.55,
-  gold: (h, s, v) => h >= 25 && h <= 60 && s > 0.25 && v > 0.25,
+  gold: (h, s, v) => h >= 25 && h <= 60 && s > 0.25 && v > 0.25, yellow: (h, s, v) => h >= 40 && h <= 62 && s > 0.5 && v > 0.55,
 };
 function colourOk(d, cx, cy, w, h, key) {
   if (key === 'trans') return true;
@@ -362,7 +401,7 @@ async function detectJobs(src, W, H, jobs, before) {
 // ---------- debug protocol (setting "Protokoll für die Fehlersuche", off by default) ----------
 // Keeps what the app saw and what Brickognize answered in IndexedDB on the device; "Protokoll teilen" hands it over as one
 // text file (JSON) via the share sheet, e.g. to OneDrive, so real sessions can be looked at on the PC (tools/logview.py).
-const LOG = { MAX: 800, SNAP_MS: 4000, VER: '10.12.2026' };
+const LOG = { MAX: 800, SNAP_MS: 4000, VER: '10.12.2026-2' };
 let logDb = null, logN = 0;
 const logOn = () => $('logchk').checked;
 const rb = b => [b.x, b.y, b.w, b.h].map(v => Math.round(v));
@@ -419,8 +458,9 @@ const BG = { URL: 'https://api.brickognize.com/predict/parts/?top_k_items=3&pred
   M: 0.05 }; // M: margin around a photo candidate. Pile photos 10.12.2026: 12 instead of 7 set parts on 16 photos, 7 = 7 on 17 others;
               // per candidate 11 confirmed only with 5 %, 3 only with 15 %, no extra false hits seen (tools/multicrop.py, docs/STUFE2.md)
 const BL_COLS = { black: ['Black'], red: ['Red'], orange: ['Bright Light Orange', 'Orange', 'Medium Orange'], grey: ['Light Bluish Gray', 'Light Gray'],
-  tan: ['Tan'], brown: ['Reddish Brown'], gold: ['Pearl Gold', 'Metallic Gold', 'Flat Dark Gold'] };
-const ALT = { '28802': ['2436b', '2436'], '32064': ['32064a', '32064b'], '3023': ['3023b'], '3829c01': ['3829'] }; // other moulds, same part
+  tan: ['Tan'], brown: ['Reddish Brown'], gold: ['Pearl Gold', 'Metallic Gold', 'Flat Dark Gold'], yellow: ['Yellow', 'Bright Light Yellow'] };
+const ALT = { '28802': ['2436b', '2436'], '32064': ['32064a', '32064b'], '3023': ['3023b'], '3829c01': ['3829'],
+  '4073': ['6141'], '2412b': ['2412', '2412a'], '4085d': ['4085', '4085a', '4085b', '4085c'], '30383': ['30383c'], '44861': ['44861c'] }; // other moulds, same part
 let bgState = null; // per photo: null (not asked), 'ok', 'fail'
 const bgOn = () => !!curSet() && $('bgchk').checked;
 const baseId = id => String(id).toLowerCase().replace(/(pb|pr|px|ps|pat)\d+[a-z]?$/, ''); // prints and stickers count as the part
@@ -513,7 +553,7 @@ function update() {
   if (live) return; // the live view draws its own count and markers
   const thr = $('thr').value / 100;
   const useBg = bgOn() && bgState === 'ok';
-  hits = cands.filter(b => (useBg ? b.bg && b.bg.ok : b.s >= thrFor(b.c, thr)) && !isDone(b.c)).sort((a, b) => a.y + a.h / 2 - (b.y + b.h / 2) || a.x - b.x);
+  hits = cands.filter(b => (useBg ? b.bg && b.bg.ok : b.s >= thrFor(b.c, thr)) && !isDone(b.c) && !b.no && !b.gone).sort((a, b) => a.y + a.h / 2 - (b.y + b.h / 2) || a.x - b.x);
   if (sel >= hits.length) sel = -1;
   $('num').textContent = img ? hits.length : '–';
   $('numtxt').textContent = hitWord(hits.length, false);
@@ -671,8 +711,8 @@ function bgLive(t) {
 }
 function shown(t) {
   const thr = $('thr').value / 100;
-  if (bgLiveOn()) return live.tracks.filter(tr => tr.bg && tr.bg.ok && !isDone(tr.bg.ci) && t - tr.last <= LIVE.KEEP_MS);
-  return live.tracks.filter(tr => !isDone(tr.c) && (tr.hits >= LIVE.BORN || tr.s >= 0.85) && tr.s >= thrFor(tr.c, thr) && t - tr.last <= LIVE.KEEP_MS);
+  if (bgLiveOn()) return live.tracks.filter(tr => tr.bg && tr.bg.ok && !isDone(tr.bg.ci) && t - tr.last <= LIVE.KEEP_MS && !tr.no && !blocked(tr, t));
+  return live.tracks.filter(tr => !isDone(tr.c) && (tr.hits >= LIVE.BORN || tr.s >= 0.85) && tr.s >= thrFor(tr.c, thr) && t - tr.last <= LIVE.KEEP_MS && !tr.no && !blocked(tr, t));
 }
 function drawLive(t = performance.now()) {
   if (!live) return;
@@ -778,6 +818,71 @@ function countPart(ci) {
   fx('ok', `${p[5]}: ${n + 1} von ${q}${n + 1 >= q ? ' – komplett' : ''}`, 'Richtig! Ab in die Fundkiste', picImg(ci));
   setTimeout(() => toast(`${p[5]} gezählt: ${n + 1} von ${q}${n + 1 >= q ? ' ✓ komplett' : ''}`, 'ok', () => { found[ci] = n; saveFound(); renderParts(); toast(`${p[5]}: wieder ${n} von ${q}`, 'warn'); }), reduce ? 0 : 1400); // after the part has gone into the box
 }
+// ---------- check card (Jan 10.12.2026): tap a marked part, see which set part the app means and decide yourself ----------
+// "Richtig" counts it (as the counting mode does) and takes the marker away; "Falsch" only takes the marker away.
+// Both answers go into the protocol with the picture: Jan's decisions are labelled photos for later training.
+let pkCur = null;
+const pct = s => Math.round(s * 100) + ' %';
+function snap(src, b, f = 0.45) { // the spot with some surroundings, the part framed in yellow
+  const W = src.videoWidth || src.width, H = src.videoHeight || src.height, m = Math.max(b.w, b.h) * f;
+  const sx = Math.max(0, b.x - m), sy = Math.max(0, b.y - m), sw = Math.min(W, b.x + b.w + m) - sx, sh = Math.min(H, b.y + b.h + m) - sy;
+  const k = Math.min(1, 360 / Math.max(sw, sh)), c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(sw * k)); c.height = Math.max(1, Math.round(sh * k));
+  const g = c.getContext('2d'); g.drawImage(src, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  g.strokeStyle = '#FFD43B'; g.lineWidth = Math.max(2, c.width / 80); g.strokeRect((b.x - sx) * k, (b.y - sy) * k, b.w * k, b.h * k);
+  return c;
+}
+// the box to ask about at a tapped point: the smallest candidate around it, else a square of size s
+function spotAt(boxes, px, py, W, H, s) {
+  const b = boxes.filter(b => px >= b.x && px <= b.x + b.w && py >= b.y && py <= b.y + b.h).sort((p, q) => p.w * p.h - q.w * q.h)[0];
+  if (b) return { x: b.x, y: b.y, w: b.w, h: b.h };
+  return { x: Math.max(0, Math.min(W - s, px - s / 2)), y: Math.max(0, Math.min(H - s, py - s / 2)), w: s, h: s };
+}
+function bgNote(r) {
+  if (r.ok) return `Brickognize: ${r.name || r.id} (${pct(r.score)} sicher)`;
+  if (r.why === 'colour') return `Brickognize: Form passt (${r.name || r.id}), die Farbe sieht aber eher nach ${r.col || 'einer anderen'} aus.`;
+  return '';
+}
+function openCheck(o) {
+  const st = curSet(), p = st && st.parts[o.ci]; if (!p) return;
+  pkCur = o; const n = Math.min(found[o.ci] || 0, p[4]);
+  $('pkt').textContent = p[1];
+  $('pks').textContent = `${p[2]} · Nr. ${p[0]} · ${n >= p[4] ? `schon alle ${p[4]} gefunden` : `${n} von ${p[4]} gefunden`}`;
+  o.seen.removeAttribute('style'); $('pkseen').replaceChildren(o.seen); $('pkref').src = picUrl(o.ci);
+  $('pkbg').textContent = o.note || '';
+  $('pk').hidden = false; $('pkyes').focus({ preventScroll: true });
+}
+function closeCheck() { const o = pkCur; pkCur = null; $('pk').hidden = true; return o; }
+function judge(ok) {
+  const o = closeCheck(); if (!o) return;
+  const r = o.bg, st = curSet();
+  logAdd({ type: 'urteil', ok, ctx: o.ctx, part: pn(o.ci), bg: r ? (r.ok ? 'ok ' : (r.why || '') + ' ') + (r.id || '') : null, score: r && r.score ? +r.score.toFixed(3) : null,
+    crop: logPic(o.seen, 0, 0, o.seen.width, o.seen.height, 360) });
+  if (ok) { countPart(o.ci); if (o.onYes) o.onYes(); }
+  else { if (o.onNo) o.onNo(); toast(`${st.parts[o.ci][5]}: nicht gezählt, Markierung weg`, 'warn', o.undoNo); }
+}
+$('pkyes').addEventListener('click', () => judge(true));
+$('pkno').addEventListener('click', () => judge(false));
+$('pkx').addEventListener('click', closeCheck);
+$('pk').addEventListener('click', e => { if (e.target === $('pk')) closeCheck(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && pkCur) closeCheck(); });
+function hitCheck(b) {
+  openCheck({ ci: b.c, seen: snap(img, b), bg: b.bg, ctx: 'foto',
+    note: b.bg ? bgNote(b.bg) : `Nur die Erkennung im Handy (${pct(b.s)} sicher), Brickognize hat nicht geprüft.`,
+    onYes: () => { b.gone = true; sel = -1; update(); }, onNo: () => { b.no = true; sel = -1; update(); }, undoNo: () => { b.no = false; update(); } });
+}
+// a tap on a spot without marker: Brickognize looks at just that spot; a set part opens the check card
+async function askAt(src, b, ctx, onYes, onNo) {
+  const seen = snap(src, b); toast('Prüfe die Stelle mit Brickognize …', 'warn');
+  try {
+    let r = await bgQuery(src, b, BG.M);
+    if (r.why === 'unsure') r = await bgQuery(src, b).catch(() => r);
+    $('toast').className = 'toast';
+    if (r.ok || r.why === 'colour') openCheck({ ci: r.ci, seen: r.box ? snap(src, r.box) : seen, bg: r, ctx, note: bgNote(r) + (r.ok ? '' : ' Stimmt die Farbe?'), onYes, onNo });
+    else if (r.why === 'notset') toast(`Brickognize: ${r.name || r.id} – gehört nicht zum Set`, 'warn');
+    else toast('Brickognize erkennt hier kein Teil. Genauer antippen oder näher heran.', 'warn');
+  } catch (e) { toast('Brickognize nicht erreichbar', 'warn'); }
+}
 // small grey picture of the guide frame, to notice when something new is held still in it
 const thumbCv = document.createElement('canvas'); thumbCv.width = thumbCv.height = 24;
 const thumbCtx = thumbCv.getContext('2d', { willReadFrequently: true });
@@ -840,32 +945,56 @@ function drawCount(t, w, h, k, u, pulse, pad) {
 }
 // Brickognize looks at the whole guide frame and picks the biggest part in it itself: our model only says "something is held"
 // (test 9.12.2026: the tracked box was a gold fence next to the held wedge). A tap on the picture checks at once.
-function bgCount(guess, tbox, auto = false) {
-  const c = live && live.cnt; if (!c || c.pending) return;
+function bgCount(guess, tbox, auto = false, tap = null) {
+  const c = live && live.cnt; if (!c || c.pending || pkCur) return;
   c.pending = true; c.armed = false; c.lastC = guess; c.lastAsk = performance.now();
   try { c.lastTh = guideThumb(); } catch (e) {}
   const W = video.videoWidth, H = video.videoHeight, K = COUNT.CENTER * 0.85;
   // whole guide frame first; if Brickognize is unsure there, once more with the tight box around the held part
   // (only a confirmation is taken from the second try, the box may sit on a neighbouring part)
-  bgQuery(video, { x: W * (0.5 - K), y: H * (0.5 - K), w: W * 2 * K, h: H * 2 * K })
+  bgQuery(video, tap || { x: W * (0.5 - K), y: H * (0.5 - K), w: W * 2 * K, h: H * 2 * K })
     .then(r => r.why === 'unsure' && tbox ? bgQuery(video, tbox).then(r2 => r2.ok ? r2 : r, () => r) : r).then(r => {
     logAdd({ type: 'zaehlen', guess: pn(guess), trigger: auto ? 'bildwechsel' : guess >= 0 ? 'modell' : 'tipp', res: r.ok ? 'gezählt ' + pn(r.ci) : (r.why || '') + ' ' + (r.id || ''), score: r.score ? +r.score.toFixed(3) : null });
     if (r.ok) countPart(r.ci);
     else if (auto && (r.why === 'unsure' || r.score < 0.65)) return; // started by itself: say "wrong" only when sure
-    else if (r.why === 'colour') fx('wrong', `${curSet().parts[r.ci][5]}, aber falsche Farbe`, 'Zurück in die Kiste', r.crop);
-    else if (r.why === 'notset') fx('wrong', 'Falsches Teil', 'Gehört nicht zum Set – zurück in die Kiste', r.crop);
+    else if (r.why === 'colour') openCheck({ ci: r.ci, seen: r.crop, bg: r, ctx: 'zaehlen', note: bgNote(r) + ' Stimmt die Farbe?' });
+    else if (r.why === 'notset') fx('wrong', 'Falsches Teil', `Brickognize sieht: ${r.name || r.id} – gehört nicht zum Set`, r.crop);
     else fx('unsure', 'Nicht erkannt', 'Näher heran halten oder anders drehen', r.crop);
   }).catch(() => {
     if (guess >= 0) { toast('Brickognize nicht erreichbar, ohne Prüfung gezählt', 'warn'); countPart(guess); }
     else if (!auto) toast('Brickognize nicht erreichbar', 'warn');
   }).finally(() => { if (live && live.cnt === c) c.pending = false; });
 }
-$('live').addEventListener('click', () => { if (live && live.count && bgOn()) bgCount(-1); });
+// tap in the live view: on a marked part -> check card; elsewhere -> Brickognize looks at that spot.
+// Counting: the spot under the finger is checked, not the whole guide frame (protocol 10.12.2026: with several parts
+// in the frame Brickognize named the biggest one, e.g. a white 1×2×5 brick instead of the tapped katana)
+$('live').addEventListener('click', e => {
+  if (!live || !video.videoWidth || pkCur) return;
+  const r = ov.getBoundingClientRect(), W = video.videoWidth, H = video.videoHeight, t = performance.now();
+  const px = (e.clientX - r.left) / r.width * W, py = (e.clientY - r.top) / r.height * H;
+  const now = tr => { const a = Math.min(t - tr.last, LIVE.AHEAD); return { x: tr.x + tr.vx * a, y: tr.y + tr.vy * a, w: tr.w, h: tr.h }; };
+  const recent = live.tracks.filter(tr => t - tr.last < 400).map(now);
+  if (live.count) { if (bgOn()) bgCount(-1, null, false, spotAt(recent, px, py, W, H, Math.min(W, H) * 0.3)); return; }
+  const tr = shown(t).find(tr => { const b = now(tr), m = 0.15; return px >= b.x - b.w * m && px <= b.x + b.w * (1 + m) && py >= b.y - b.h * m && py <= b.y + b.h * (1 + m); });
+  if (tr) {
+    const b = now(tr), ci = vc(tr);
+    openCheck({ ci, seen: snap(video, b), bg: tr.bg, ctx: 'live', note: tr.bg ? bgNote(tr.bg) : `Nur die Erkennung im Handy (${pct(tr.s)} sicher), Brickognize hat nicht geprüft.`,
+      onYes: () => blockSpot(b, tr), onNo: () => blockSpot(b, tr) });
+    return;
+  }
+  if (bgOn()) { const b = spotAt(recent, px, py, W, H, Math.min(W, H) * 0.2); askAt(video, b, 'live', () => blockSpot(b), () => blockSpot(b)); }
+});
+// a judged spot is not marked again for 20 s (the part was put away, or it is not the part)
+function blockSpot(b, tr) {
+  if (!live) return; const t = performance.now(); if (tr) tr.no = true;
+  live.block = (live.block || []).filter(x => x.until > t); live.block.push({ x: b.x, y: b.y, w: b.w, h: b.h, until: t + 20000 });
+}
+const blocked = (tr, t) => !!live.block && live.block.some(x => x.until > t && iou(x, tr) > 0.3);
 function setCount(on) {
   if (!live) return;
   live.count = on; live.cnt = { tr: null, since: 0, armed: true, gone: 0, lastC: -1 };
   $('countbtn').setAttribute('aria-pressed', on);
-  $('src').textContent = on ? 'Zählen: ein gefundenes Teil nach dem anderen kurz in die Bildmitte halten' : 'Live-Kamera';
+  $('src').textContent = on ? 'Zählen: Teil in die Bildmitte halten oder antippen' : liveHint();
 }
 $('countbtn').addEventListener('click', () => setCount(!(live && live.count)));
 $('gocount').addEventListener('click', async () => { if (!live) await startLive(); setCount(true); });
@@ -920,10 +1049,11 @@ async function startLive() {
   try { live.lock = await navigator.wakeLock?.request('screen'); } catch (e) { /* not supported: screen may dim */ }
   sel = -1; cancelAnimationFrame(raf);
   $('stage').classList.add('islive'); $('zoomout').classList.remove('on');
-  $('src').textContent = 'Live-Kamera'; $('stats').textContent = backend + ' · startet …';
+  $('src').textContent = liveHint(); $('stats').textContent = backend + ' · startet …';
   $('hits').innerHTML = '<p class="empty">Im Live-Bild auf „Anhalten“ tippen, um die Treffer einzeln anzusehen.</p>';
   drawLive(); liveLoop();
 }
+const liveHint = () => curSet() && bgOn() ? 'Live-Kamera · Teil antippen, um es zu prüfen' : 'Live-Kamera';
 function stopLive() {
   if (!live) return null;
   const me = live; live = null;
@@ -960,16 +1090,18 @@ function listHits() {
     const p = document.createElement('em'); p.style.fontStyle = 'normal'; p.textContent = Math.round(b.s * 100) + ' %';
     sp.append(n, p); btn.append(c, sp);
     if (curSet()) { const nm = document.createElement('span'); nm.className = 'pn'; const pi = document.createElement('img'); pi.src = picUrl(b.c); pi.alt = ''; nm.append(pi, tagOf(b)); btn.append(nm); btn.setAttribute('aria-label', `Treffer ${i + 1}, ${tagOf(b)}, heranzoomen`); }
-    btn.addEventListener('click', () => { sel = sel === i ? -1 : i; update(); if (sel >= 0) $('stage').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }); });
+    btn.addEventListener('click', () => { sel = i; update(); $('stage').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }); if (curSet()) hitCheck(b); });
     box.append(btn);
   });
 }
 
 cv.addEventListener('click', e => {
-  if (!img || !hits.length) return;
+  if (!img || busyNow) return;
   const r = cv.getBoundingClientRect(), v = view();
   const px = v.x + (e.clientX - r.left) / r.width * v.w, py = v.y + (e.clientY - r.top) / r.height * v.h;
   const i = hits.findIndex(b => px >= b.x - 8 && px <= b.x + b.w + 8 && py >= b.y - 8 && py <= b.y + b.h + 8);
+  if (i >= 0 && curSet()) { const b = hits[i]; sel = i; update(); hitCheck(b); return; }
+  if (i < 0 && curSet() && bgOn()) { askAt(img, spotAt(cands, px, py, img.width, img.height, Math.min(v.w, v.h) * 0.18), 'foto'); return; }
   sel = i >= 0 && i !== sel ? i : -1; update();
 });
 $('zoomout').addEventListener('click', () => { sel = -1; update(); });
@@ -1002,7 +1134,7 @@ function renderParts() {
     const sw = document.createElement('img'); sw.className = 'pic'; sw.src = picUrl(i); sw.alt = ''; sw.loading = 'lazy'; sw.width = 60; sw.height = 60;
     const qq = document.createElement('span'); qq.className = 'q'; qq.textContent = q + '×';
     const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = name;
-    const sm = document.createElement('small'); sm.textContent = cname + ' · ' + no; nm.append(sm);
+    const sm = document.createElement('small'); sm.textContent = cname + ' · ' + no + (st.cls && i >= st.cls ? ' · nur über Brickognize' : ''); nm.append(sm);
     const bt = document.createElement('button'); bt.type = 'button'; bt.textContent = n >= q ? '✓ ' + n + '/' + q : n + '/' + q;
     bt.setAttribute('aria-pressed', n >= q); bt.setAttribute('aria-label', `${name}: ${n} von ${q} gefunden. Antippen zählt eins weiter.`);
     bt.addEventListener('click', () => { found[i] = n >= q ? 0 : n + 1; saveFound(); renderParts(); if (!live) update(); });
