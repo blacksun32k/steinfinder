@@ -29,6 +29,11 @@ for i, e in enumerate(E):
         f = f"{i:04d}_bg.jpg"; img(e['crop']).save(os.path.join(out, f), quality=85)
         it = e['items'][0] if e['items'] else ['-', '-', 0]; cl = e['colors'][0] if e['colors'] else ['-', 0]
         html.append(f'<div class="c"><img src="{f}"><br>{t} {e["ctx"]} Rand {e["mf"]}<br>{it[0]} {it[1]} {it[2]:.2f}<br>{cl[0]} {cl[1]:.2f}</div>')
+    elif e['type'] == 'urteil':  # Jan's decision on the check card, with the picture he saw
+        f = f"{i:04d}_urteil.jpg"; img(e['crop']).save(os.path.join(out, f), quality=85)
+        word = 'Richtig' if e.get('ok') else 'Falsch'
+        html.append(f'<div class="c"><img src="{f}"><br>{t} {e.get("ctx")}: <b>{word}</b> {e.get("part")}<br>Brickognize {e.get("bg")} {e.get("score")}</div>')
+        print(t, 'Urteil:', word, e.get('part'), '| Brickognize', e.get('bg'), e.get('score'), '|', e.get('ctx'))
     else:
         html.append(f'<p>{t} {e["type"]}: {json.dumps({k: v for k, v in e.items() if k not in ("t", "type", "ua")}, ensure_ascii=False)}</p>')
         if e['type'] == 'zaehlen': print(t, 'Zählen:', e.get('res'), e.get('score'), 'Vermutung', e.get('guess'), 'Auslöser', e.get('trigger', 'automatisch' if e.get('auto') else '?'))

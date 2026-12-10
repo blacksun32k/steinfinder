@@ -11,6 +11,8 @@ const TYPES = { '.html': 'text/html', '.mjs': 'application/javascript', '.js': '
     let f = path.join(appDir, decodeURIComponent(new URL(r.request().url()).pathname)); if (f.endsWith(path.sep)) f += 'index.html';
     if (!fs.existsSync(f)) return r.fulfill({ status: 404, body: '' });
     let body = fs.readFileSync(f);
+    // MODEL=<file>: a test model in place of app/model_71780.json (the app folder stays as it is)
+    if (process.env.MODEL && f.endsWith('model_71780.json')) body = fs.readFileSync(process.env.MODEL);
     if (f.endsWith('index.html')) { if (process.env.INDEX) body = fs.readFileSync(process.env.INDEX);
       let t = body.toString('utf8');
       const a = "  if (note) $('src').textContent = note;";
