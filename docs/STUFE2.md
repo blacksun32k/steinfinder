@@ -345,3 +345,28 @@ Vergleich in der echten App; Brickognize-Antworten zwischengespeichert, damit gl
   Die Schwelle ist an denselben Fotos gewählt, an denen gemessen wurde.
 - Bei den Testläufen antwortete Brickognize zweimal mit „Too Many Requests“ (HTTP 429). Die Fotoprüfung wartet jetzt in dem Fall
   2 s und fragt einmal nach (mit nachgestellten Antworten geprüft: Ausfall, unsicher, unsicher dann Ausfall, 429).
+
+### Recherche: weitere Lernquellen und Wege zu besserer Erkennung (10.12.2026 abends)
+
+**Datenquellen**
+- TU Danzig, schon lokal (`F:\Claude Ki\Steinefinder\Bilder TU`): Klassifikationsfotos mit 447 Teilen (`05 - dataset`), davon
+  17 der 28 Set-Teile, aber einzeln vor weißem Grund; dazu die beschrifteten Haufenfotos (`photos/1…29`, für teil1 genutzt).
+  Es fehlen 28324, 23448, 6564/6565, 66955, 26599, 37352, 28802, 76919, 21459, 3829c01, 32952 (Stufenkeil, Klinge, Katana, Halter …).
+- Hugging Face `pvrancx/legobricks`: 1000 häufige Teile als LDraw-Renderbilder (Apache-2.0, 13 GB). Bringt nichts Neues,
+  Renderbilder machen wir selbst.
+- Kaggle B200C / B200: 200 Teile, gerendert (64×64), nicht echt. York „Lego Dataset“: gerenderte Einzelsteine.
+- Roboflow Universe: viele kleine Projekte mit echten Fotos, aber fast nur Grundsteine (1×2, 2×4 …) als Klassen.
+- Keine öffentliche Quelle mit echten Fotos der Ninjago-Sonderteile (Stufenkeil, Klinge, Katana) gefunden.
+- Einige Seiten (mostwiedzy.pl, PMC) sperren automatische Abrufe; die Klassenlisten dort sind ungeprüft.
+
+**Wege zu besserer Erkennung**
+- Brickognize-Artikel (Vidal u. a., Sensors 2023, 23(4), 1898): Mask R-CNN, Renderbilder mit Blender/Cycles (Physik-Fall,
+  PBR-Böden, zufälliges Licht, 20 000 Bilder). Nur Renderbilder: 83 % AP50 in echten Wohnungsszenen; plus **20 echte Fotos**
+  zum Nachlernen: 91 %. Bei etwa 20 Fotos ist Schluss, mehr bringt kaum noch etwas. Fehler vor allem bei sich berührenden
+  gleichfarbigen Teilen und bei Teilen, die sich nur in der Länge unterscheiden.
+- Für uns heißt das: 20–30 echte Fotos mit den Set-Teilen, die Jan schon gefunden hat, in einem kleinen Haufen, verschiedene
+  Untergründe und Licht. Beschriften geht leichter als im Artikel, weil Jan weiß, welche Teile drinliegen und das Modell plus
+  Brickognize vorschlagen.
+- Ohne Jans Zutun: TU-Fotos der 17 vorhandenen Set-Teile freistellen und auf Jans Haufenfotos kleben (Copy-Paste), als
+  echt aussehende Lernbilder mit bekannten Rahmen. Messbar ohne Brickognize: Findet das Modell an den bisher bestätigten
+  Fundstellen einen Kandidaten?
