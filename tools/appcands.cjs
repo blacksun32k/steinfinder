@@ -20,7 +20,18 @@ const TYPES = { '.html': 'text/html', '.mjs': 'application/javascript', '.js': '
     }
     r.fulfill({ status: 200, body, contentType: TYPES[path.extname(f)] || 'application/octet-stream' });
   });
-  let bgCalls = 0; ctx.on('request', r => { if (r.url().includes('brickognize')) bgCalls++; });
+  // Brickognize answers are cached by crop (BGCACHE=<json file>): the same crop is never sent twice
+  let bgCalls = 0, bgNew = 0, nextAt = 0; const GAP = +(process.env.BGGAP || 800); const crypto = require('crypto'), CF = process.env.BGCACHE, cache = CF && fs.existsSync(CF) ? JSON.parse(fs.readFileSync(CF)) : {};
+  await ctx.route('https://api.brickognize.com/**', async r => {
+    bgCalls++; const body = r.request().postDataBuffer() || Buffer.alloc(0), i = body.indexOf(Buffer.from([0xff, 0xd8])), j = body.lastIndexOf(Buffer.from([0xff, 0xd9]));
+    const key = crypto.createHash('md5').update(i >= 0 && j > i ? body.subarray(i, j + 2) : body).digest('hex');
+    if (CF && cache[key]) return r.fulfill({ status: 200, contentType: 'application/json', body: cache[key] });
+    const now = Date.now(), wait = Math.max(0, nextAt - now); nextAt = Math.max(now, nextAt) + GAP; // gentle: at most one new request per GAP ms
+    if (wait) await new Promise(res => setTimeout(res, wait));
+    const resp = await r.fetch(); const txt = await resp.text(); bgNew++;
+    if (CF && resp.status() === 200) { cache[key] = txt; fs.writeFileSync(CF, JSON.stringify(cache)); }
+    return r.fulfill({ response: resp, body: txt });
+  });
   const p = await ctx.newPage(); const logs = [];
   p.on('console', m => { if (m.type() !== 'log') logs.push(m.type() + ': ' + m.text()); });
   p.on('pageerror', e => logs.push('pageerror: ' + e.message));
@@ -30,13 +41,13 @@ const TYPES = { '.html': 'text/html', '.mjs': 'application/javascript', '.js': '
   console.log('bg', await p.isChecked('#bgchk'), 'deep', await p.isChecked('#deep'), 'colchk', await p.isChecked('#colchk'));
   const out = {};
   for (const ph of photos) {
-    const n0 = bgCalls;
+    const n0 = bgCalls, m0 = bgNew;
     await p.evaluate(() => { window.__dump = null; });
     await p.setInputFiles('#pick', ph); await p.waitForTimeout(800); await idle(); await p.waitForFunction(() => window.__dump, null, { timeout: 300000 });
     const d = await p.evaluate(() => window.__dump);
     d.num = await p.textContent('#num'); d.hits = (await p.$$eval('.hit', els => els.map(e => e.textContent.replace(/\s+/g, ' ').trim())));
     out[path.basename(ph)] = d;
-    console.log(path.basename(ph), '| Treffer', d.num, '|', await p.textContent('#src'), `| ${bgCalls - n0} Anfragen`, '|', d.hits.join(' | '));
+    console.log(path.basename(ph), '| Treffer', d.num, '|', await p.textContent('#src'), `| ${bgCalls - n0} Anfragen (${bgNew - m0} neu)`, '|', d.hits.join(' | '));
     fs.writeFileSync(outFile, JSON.stringify(out));
   }
   console.log(logs.join('\n') || 'no errors');

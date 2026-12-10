@@ -355,7 +355,8 @@ async function detectJobs(src, W, H, jobs, before) {
 }
 // ---------- Brickognize check (set mode, needs internet): crops of candidates go to api.brickognize.com ----------
 // test 9.12.2026 on 20 crops from Jan's photos: about 15-17 named right, and it confirmed exactly the 3 real set parts
-const BG = { URL: 'https://api.brickognize.com/predict/parts/?top_k_items=3&predict_color=true&top_k_colors=2', MIN: 0.3, MAX: 40, PAR: 4, SIM: 0.5,
+// MIN 0.25 (was 0.3): on 33 pile photos 2 more set parts for about 2 more crops per photo; 0.15-0.25 brought none (10.12.2026)
+const BG = { URL: 'https://api.brickognize.com/predict/parts/?top_k_items=3&predict_color=true&top_k_colors=2', MIN: 0.25, MAX: 40, PAR: 4, SIM: 0.5,
   M: 0.05 }; // M: margin around a photo candidate. Pile photos 10.12.2026: 12 instead of 7 set parts on 16 photos, 7 = 7 on 17 others;
               // per candidate 11 confirmed only with 5 %, 3 only with 15 %, no extra false hits seen (tools/multicrop.py, docs/STUFE2.md)
 const BL_COLS = { black: ['Black'], red: ['Red'], orange: ['Bright Light Orange', 'Orange', 'Medium Orange'], grey: ['Light Bluish Gray', 'Light Gray'],
@@ -402,9 +403,11 @@ async function bgCheck(src) {
   const worker = async () => {
     while (next < list.length) {
       const b = list[next++];
+      // Brickognize says "too many requests" (HTTP 429): wait 2 s, then once more
+      const ask = mf => bgQuery(src, b, mf).catch(e => /HTTP 429/.test(e.message) ? new Promise(r => setTimeout(r, 2000)).then(() => bgQuery(src, b, mf)) : Promise.reject(e));
       try {
-        b.bg = await bgQuery(src, b, BG.M);
-        if (b.bg.why === 'unsure') b.bg = await bgQuery(src, b).catch(() => b.bg); // undecided: once more with the wider crop
+        b.bg = await ask(BG.M);
+        if (b.bg.why === 'unsure') b.bg = await ask().catch(() => b.bg); // undecided: once more with the wider crop
         if (b.bg.ok) { b.c0 = b.c; b.c = b.bg.ci; }
       } catch (e) { fails++; }
       done++; busy(true, `Prüfe mit Brickognize … ${done} von ${list.length}`, done / Math.max(1, list.length));

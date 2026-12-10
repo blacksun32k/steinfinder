@@ -326,3 +326,22 @@ In Stichprobe 1 hätte das ein weiteres Teil gebracht (Gitterschräge, sehr klei
 Ausfall geprüft (Brickognize gesperrt, immer unsicher, unsicher und dann gesperrt): Treffer ohne Prüfung bzw. 0 bestätigt, keine Fehler.
 Live-Bild und Zählen bleiben bei 15 %; dort sind die Rahmen ungenauer.
 Messdaten: `work/multicrop/` (Kandidaten `app_cands.json`, `app05_cands.json`, `chk15_cands.json`, `chk05_cands.json`).
+
+### Mehr Kandidaten prüfen? (10.12.2026 nachmittags, 33 Fotos: die 16 oben plus Stichprobe 2)
+
+Vergleich in der echten App; Brickognize-Antworten zwischengespeichert, damit gleiche Ausschnitte nicht doppelt gefragt werden
+(`appcands.cjs` mit `BGCACHE=…`, neue Anfragen höchstens alle 0,8 s). Ausgangspunkt: 20 verschiedene Set-Teile je Foto, 317 geprüfte Kandidaten.
+
+| Variante | Set-Teile | geprüfte Kandidaten / Anfragen |
+|---|---|---|
+| bisher (Set-Modell ab 30 %, 5 % Rand) | 20 | 317 |
+| plus Erkenner „irgendein Teil“, 8 Ausschnitte je Foto | 21 (Bogen 2×2 auf …201851880) | etwa 300 Anfragen mehr, 14 MB mehr Download |
+| Set-Modell ab 15 % | 22 | 563 |
+| davon ab 25 % | 22 | etwa 65 mehr (2 je Foto) |
+
+- Der Zusatz-Erkenner bleibt draußen, auch mit engem Ausschnitt.
+- Die beiden zusätzlichen Funde des Set-Modells lagen bei 25 % und 27 %, im Bild nachgesehen: Stufenkeil mit Flammendruck am
+  Bildrand, Bogen 2×2. Zwischen 15 % und 25 % (181 Kandidaten) kein einziger Fund. **Übernommen: `BG.MIN` 0,25.**
+  Die Schwelle ist an denselben Fotos gewählt, an denen gemessen wurde.
+- Bei den Testläufen antwortete Brickognize zweimal mit „Too Many Requests“ (HTTP 429). Die Fotoprüfung wartet jetzt in dem Fall
+  2 s und fragt einmal nach (mit nachgestellten Antworten geprüft: Ausfall, unsicher, unsicher dann Ausfall, 429).
