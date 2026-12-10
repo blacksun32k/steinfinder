@@ -232,3 +232,20 @@ cd gen && MODE=set GPU=1 HEADLESS=1 node run.cjs ../work/data_set1 50001 1000 4 
   Nach 3 Fehlern in Folge zeigt das Live-Bild wieder die lokalen Treffer.
   Test (Schwenk über Jans Gold-Foto, 14 s): 28 Anfragen, gezeigt nur die echten Klingen.
 - Farbprüfung Rot strenger (Farbton < 13° oder > 338°, Sättigung > 0,5, Helligkeit > 0,3): warm beleuchtetes Rotbraun lief als Rot durch.
+
+### Zählen: Vibration und Animation (10.12.2026)
+
+- Jans Wunsch: richtiges Teil in der Hand → Vibration und eine Animation „wird weggepackt“; falsches Teil → rotes Ausrufezeichen
+  („zurück in die Kiste“).
+- Richtig: 120 ms Vibration, das gerenderte Teilebild erscheint mit grünem Haken und fliegt in eine Kiste, die kurz wackelt;
+  „Rückgängig“ erscheint erst danach. Falsch (nicht im Set / falsche Farbe): drei kurze Vibrationen, der Kamera-Ausschnitt mit
+  rotem „!“, wackelt. Schon komplett: oranges „!“ („wird nicht mehr gebraucht“). Nicht erkannt: graues „?“, keine Vibration.
+  Mit „weniger Bewegung“ (Systemeinstellung) ohne Flug und Wackeln.
+- Auslöser mit Brickognize: (1) das lokale Modell sieht etwas in der Bildmitte (Schwelle beim Zählen 0,2 statt 0,35, Brickognize
+  prüft ja); (2) neu: ein neues Bild im Rahmen, das 0,8 s still bleibt (24×24-Graubild, Abstand zum letzten geprüften Bild und
+  zum leeren Start-Hintergrund) – das lokale Modell übersah große Nahaufnahmen. Von selbst ausgelöst wird „falsch“ nur bei
+  Brickognize-Sicherheit ≥ 65 %, „nicht erkannt“ gar nicht. Ist Brickognize beim ganzen Rahmen unsicher, zweiter Versuch mit
+  dem engen Kasten des lokalen Modells (nur eine Bestätigung wird übernommen).
+- Live-Leiste auf schmalen Bildschirmen in einer Reihe statt drei volle Breiten übereinander (verdeckten das Bild).
+- Test (Hoch- und Querformat, Video aus Jans Fotos): Stufenkeil gezählt 1/2 → Gitter „Falsches Teil“ → Stufenkeil 2/2 komplett →
+  Stufenkeil „schon alle 2“; leerer Hintergrund ohne Meldung.

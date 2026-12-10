@@ -44,7 +44,7 @@ main{max-width:1100px;margin:0 auto;padding:0 max(4vw,12px) 40px}
 .live canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .livebar{position:absolute;left:10px;right:10px;bottom:10px;display:none;gap:10px;justify-content:center;flex-wrap:wrap}
 .stage.islive .livebar{display:flex}
-.livebar .btn{min-height:52px;background:rgba(0,0,0,.72);color:#fff;box-shadow:none}
+.livebar .btn{min-height:52px;background:rgba(0,0,0,.72);color:#fff;box-shadow:none;flex:1 1 0;min-width:0;max-width:210px;padding:0 8px;gap:6px;justify-content:center}
 .livebar .btn.main{background:var(--yel);color:#1b1b1b}
 .stats{position:absolute;top:10px;left:10px;display:none;background:rgba(0,0,0,.6);color:#fff;border-radius:10px;padding:4px 10px;font-size:13px;line-height:1.4}
 .stage.islive .stats{display:block}
@@ -89,6 +89,14 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red)}
 .cntonly{display:none!important}body.setmode .cntonly{display:inline-flex!important}
 .livebar .btn[aria-pressed=true]{background:#2f9e44;color:#fff}
 .toast{position:absolute;left:50%;top:48px;transform:translateX(-50%);display:none;align-items:center;gap:12px;max-width:calc(100% - 20px);background:rgba(0,0,0,.82);color:#fff;border-radius:14px;padding:8px 8px 8px 14px;font:600 16px Rubik,system-ui,sans-serif;line-height:1.3}
+.fx{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:8px;pointer-events:none;z-index:4;background:radial-gradient(circle,rgba(0,0,0,.55),rgba(0,0,0,.15) 70%);color:#fff;text-align:center;font:600 16px Rubik,system-ui,sans-serif}
+.fx.on{display:flex}
+.fxcard{position:relative;width:min(38%,150px);aspect-ratio:1;border-radius:22px;background:#eceef0;box-shadow:0 0 0 6px var(--fxc),0 10px 30px rgba(0,0,0,.5)}
+.fxcard img,.fxcard canvas{width:100%;height:100%;object-fit:contain;border-radius:22px;display:block}
+.fxbadge{position:absolute;right:-16px;top:-16px;width:52px;height:52px;border-radius:50%;background:var(--fxc);color:#fff;display:grid;place-items:center;font:900 34px/1 Rubik,system-ui,sans-serif;box-shadow:0 0 0 4px rgba(0,0,0,.35)}
+.fx b{font-size:22px;text-shadow:0 2px 6px rgba(0,0,0,.8)}.fx small{font-size:16px;text-shadow:0 2px 6px rgba(0,0,0,.8);max-width:90%}
+.fx.ok{--fxc:#2f9e44}.fx.wrong{--fxc:#e03131}.fx.full{--fxc:#f08c00}.fx.unsure{--fxc:#868e96}
+.fxbox{position:absolute;left:50%;bottom:78px;width:88px;margin-left:-44px;opacity:0}
 .toast.on{display:flex}.toast.ok{box-shadow:inset 0 0 0 3px #2f9e44}.toast.warn{box-shadow:inset 0 0 0 3px #FFD43B}
 .toast button{min-height:44px;border:0;border-radius:10px;padding:0 12px;font:600 15px Rubik,system-ui,sans-serif;background:#fff;color:#1b1b1b;cursor:pointer;flex:none}
 @media(max-width:600px){.set{grid-template-columns:minmax(0,1fr)}.btn{flex:1 1 100%;justify-content:center}.want svg{width:50px;height:32px}}
@@ -121,6 +129,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red)}
         <button class="btn cntonly" id="countbtn" type="button" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>Zählen</button>
         <button class="btn" id="stop" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>Beenden</button>
       </div>
+      <div class="fx" id="fx" aria-hidden="true"></div>
       <div class="toast" id="toast" role="status" aria-live="polite"><span id="toasttxt"></span><button type="button" id="undo">Rückgängig</button></div>
       <button class="btn small zoomout" id="zoomout" type="button">Ganzes Bild</button>
       <div class="busy on" id="busy"><div><div id="busytxt">Erkennung wird geladen …</div><div class="bar"><i id="busybar"></i></div></div></div>
@@ -376,10 +385,10 @@ async function bgQuery(src, b) {
     // Brickognize also says where in the crop the part is: back to picture pixels
     const box = bb && bb.image_width && bb.image_height ? { x: sx + bb.left * sw / bb.image_width, y: sy + bb.upper * sh / bb.image_height,
       w: (bb.right - bb.left) * sw / bb.image_width, h: (bb.lower - bb.upper) * sh / bb.image_height } : null;
-    if (!it || it.score < BG.SIM) return { ok: false, why: 'unsure', name: '', col };
+    if (!it || it.score < BG.SIM) return { ok: false, why: 'unsure', name: '', col, crop: c };
     const ci = setPartOf(it.id);
-    if (ci < 0) return { ok: false, why: 'notset', id: it.id, name: it.name, col };
-    if ($('colchk').checked && !bgColourOk(j.colors, curSet().parts[ci][3])) return { ok: false, why: 'colour', ci, id: it.id, name: it.name, col };
+    if (ci < 0) return { ok: false, why: 'notset', id: it.id, name: it.name, col, crop: c, score: it.score };
+    if ($('colchk').checked && !bgColourOk(j.colors, curSet().parts[ci][3])) return { ok: false, why: 'colour', ci, id: it.id, name: it.name, col, crop: c, score: it.score };
     return { ok: true, ci, id: it.id, name: it.name, col, score: it.score, box };
   } finally { clearTimeout(to); }
 }
@@ -530,7 +539,7 @@ function track(dets, t) {
       best.x = nx; best.y = ny;
       for (const k of ['w', 'h']) best[k] += e * (d[k] - best[k]);
       best.s = 0.6 * best.s + 0.4 * d.s; best.hits++; best.last = t;
-    } else if (d.s >= thr * 0.7) {
+    } else if (d.s >= (live.count && bgOn() ? 0.2 : thr * 0.7)) { // counting with Brickognize: it checks anyway, close-ups score low locally
       const tr = { ...d, vx: 0, vy: 0, hits: 1, last: t, id: 0 }; used.add(tr); T.push(tr);
     }
   }
@@ -598,7 +607,7 @@ function countPick(t) {
   const W = video.videoWidth, H = video.videoHeight, thr = Math.max(0.5, $('thr').value / 100);
   let best = null, ba = 0;
   for (const tr of live.tracks) {
-    if (t - tr.last > 350 || tr.s < (bgOn() ? 0.35 : thrFor(tr.c, thr)) || tr.hits < 2) continue;
+    if (t - tr.last > 350 || tr.s < (bgOn() ? 0.2 : thrFor(tr.c, thr)) || tr.hits < 2) continue;
     const cx = tr.x + tr.w / 2, cy = tr.y + tr.h / 2;
     if (Math.abs(cx - W / 2) > W * COUNT.CENTER || Math.abs(cy - H / 2) > H * COUNT.CENTER) continue;
     const a = tr.w * tr.h / (W * H); if (a < COUNT.MIN_AREA) continue;
@@ -613,16 +622,79 @@ function toast(msg, kind, undo) {
   clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.className = 'toast'; undoFn = null; }, undo ? 6000 : 3500);
 }
 $('undo').addEventListener('click', () => { if (undoFn) undoFn(); undoFn = null; $('toast').className = 'toast'; });
+// feedback while counting: right part -> one buzz, picture with a tick flies into the "found" box;
+// wrong part -> three short buzzes and a red "!" (back into the pile); already complete -> orange "!"
+const BOX_SVG = '<svg class="fxbox" viewBox="0 0 64 56" aria-hidden="true"><path d="M4 18h56v32a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="#b5803f"/><path d="M4 18l8-14h40l8 14z" fill="#d9a35a"/><path d="M24 30h16" stroke="#7a5426" stroke-width="4" stroke-linecap="round"/></svg>';
+let fxTimer = 0;
+function buzz(p) { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} }
+function fx(kind, title, sub, pic) {
+  const el = $('fx'); clearTimeout(fxTimer); el.getAnimations({ subtree: true }).forEach(a => a.cancel());
+  el.innerHTML = ''; el.className = 'fx on ' + kind;
+  const card = document.createElement('div'); card.className = 'fxcard';
+  if (pic) card.append(pic);
+  const bd = document.createElement('span'); bd.className = 'fxbadge'; bd.textContent = kind === 'ok' ? '✓' : kind === 'unsure' ? '?' : '!'; card.append(bd);
+  const t = document.createElement('b'); t.textContent = title; const sm = document.createElement('small'); sm.textContent = sub;
+  el.append(card, t, sm);
+  const slow = !reduce;
+  if (kind === 'ok') {
+    buzz(120);
+    el.insertAdjacentHTML('beforeend', BOX_SVG); const box = el.querySelector('.fxbox');
+    if (slow) {
+      card.animate([{ transform: 'scale(.4)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1, offset: 0.7 }, { transform: 'scale(1)' }], { duration: 350, easing: 'ease-out' });
+      bd.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.3)', offset: 0.6 }, { transform: 'scale(1)' }], { duration: 400, delay: 150, fill: 'backwards' });
+      box.animate([{ opacity: 0, transform: 'translateY(30px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 550, fill: 'forwards' });
+      const er = el.getBoundingClientRect(), cr = card.getBoundingClientRect();
+      const dy = (er.bottom - 78 - 30) - (cr.top + cr.height / 2);
+      card.animate([{ transform: 'none', opacity: 1 }, { transform: `translateY(${dy}px) scale(.22)`, opacity: 0.9 }], { duration: 550, delay: 850, easing: 'cubic-bezier(.5,0,.8,.6)', fill: 'forwards' });
+      for (const x of [t, sm]) x.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, delay: 1000, fill: 'forwards' });
+      box.animate([{ transform: 'none' }, { transform: 'scale(1.18,.85)' }, { transform: 'scale(.95,1.06)' }, { transform: 'none' }], { duration: 350, delay: 1400, composite: 'add' });
+    } else box.style.opacity = 1;
+    fxTimer = setTimeout(() => { el.className = 'fx'; }, slow ? 1900 : 1300);
+  } else {
+    if (kind !== 'unsure') buzz([70, 60, 70, 60, 70]);
+    if (slow) {
+      card.animate([{ transform: 'scale(.5)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: 220, easing: 'ease-out' });
+      if (kind !== 'unsure') card.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-14px) rotate(-4deg)' }, { transform: 'translateX(12px) rotate(3deg)' }, { transform: 'translateX(-8px)' }, { transform: 'translateX(0)' }], { duration: 450, delay: 240 });
+      bd.animate([{ transform: 'scale(0)' }, { transform: 'scale(1.4)', offset: 0.6 }, { transform: 'scale(1)' }], { duration: 420, delay: 120, fill: 'backwards' });
+    }
+    fxTimer = setTimeout(() => { el.className = 'fx'; }, 2000);
+  }
+}
+const picImg = ci => { const im = document.createElement('img'); im.src = picUrl(ci); im.alt = ''; return im; };
 function countPart(ci) {
   const st = curSet(), p = st && st.parts[ci]; if (!p) return;
   const q = p[4], n = Math.min(found[ci] || 0, q);
-  if (n >= q) { toast(`${p[5]}: schon alle ${q} gefunden. Wird nicht mehr gebraucht.`, 'warn'); try { navigator.vibrate && navigator.vibrate([60, 60, 60]); } catch (e) {} return; }
+  if (n >= q) { fx('full', `${p[5]}: schon alle ${q} gefunden`, 'Wird nicht mehr gebraucht – zurück in die Kiste', picImg(ci)); return; }
   found[ci] = n + 1; saveFound(); renderParts();
-  try { navigator.vibrate && navigator.vibrate(90); } catch (e) {}
-  toast(`${p[5]} gezählt: ${n + 1} von ${q}${n + 1 >= q ? ' ✓ komplett' : ''}`, 'ok', () => { found[ci] = n; saveFound(); renderParts(); toast(`${p[5]}: wieder ${n} von ${q}`, 'warn'); });
+  fx('ok', `${p[5]}: ${n + 1} von ${q}${n + 1 >= q ? ' – komplett' : ''}`, 'Richtig! Ab in die Fundkiste', picImg(ci));
+  setTimeout(() => toast(`${p[5]} gezählt: ${n + 1} von ${q}${n + 1 >= q ? ' ✓ komplett' : ''}`, 'ok', () => { found[ci] = n; saveFound(); renderParts(); toast(`${p[5]}: wieder ${n} von ${q}`, 'warn'); }), reduce ? 0 : 1400); // after the part has gone into the box
+}
+// small grey picture of the guide frame, to notice when something new is held still in it
+const thumbCv = document.createElement('canvas'); thumbCv.width = thumbCv.height = 24;
+const thumbCtx = thumbCv.getContext('2d', { willReadFrequently: true });
+function guideThumb() {
+  const W = video.videoWidth, H = video.videoHeight, K = COUNT.CENTER * 0.85;
+  thumbCtx.drawImage(video, W * (0.5 - K), H * (0.5 - K), W * 2 * K, H * 2 * K, 0, 0, 24, 24);
+  const d = thumbCtx.getImageData(0, 0, 24, 24).data, g = new Float32Array(576);
+  for (let i = 0; i < 576; i++) g[i] = 0.3 * d[i * 4] + 0.59 * d[i * 4 + 1] + 0.11 * d[i * 4 + 2];
+  return g;
+}
+const thumbDiff = (a, b) => { let s = 0; for (let i = 0; i < 576; i++) s += Math.abs(a[i] - b[i]); return s / 576; };
+// with Brickognize the local model is not needed to start a check: it misses big close-ups (test 10.12.2026),
+// so a new picture that stays still for 0.8 s is checked too; the empty scene from the start is never asked
+function stillCheck(t, c) {
+  if (t - (c.thT || 0) < 100) return; c.thT = t;
+  const th = guideThumb();
+  if (!c.bgTh) { c.bgTh = c.lastTh = c.prevTh = th; c.stillSince = t; return; }
+  if (thumbDiff(th, c.prevTh) > 6) c.stillSince = t;
+  c.prevTh = th;
+  if (c.pending || t - c.stillSince < 800 || t - (c.lastAsk || 0) < 1500) return;
+  if (thumbDiff(th, c.lastTh) < 18 || thumbDiff(th, c.bgTh) < 12) return;
+  c.lastTh = th; c.lastAsk = t; bgCount(-1, null, true);
 }
 function drawCount(t, w, h, k, u, pulse, pad) {
   const c = live.cnt, tr = countPick(t);
+  if (bgOn()) stillCheck(t, c);
   if (!tr) { if (!c.gone) c.gone = t; if (t - c.gone > COUNT.GONE_MS) c.armed = true; c.tr = null; }
   else {
     c.gone = 0;
@@ -631,7 +703,7 @@ function drawCount(t, w, h, k, u, pulse, pad) {
     if (tr !== c.tr) { c.tr = tr; c.since = t; }
     if (c.armed && !c.pending && t - c.since >= COUNT.HOLD_MS) {
       c.armed = false; c.lastC = tr.c;
-      if (!bgOn()) countPart(tr.c); else bgCount(tr.c);
+      if (!bgOn()) countPart(tr.c); else bgCount(tr.c, { x: tr.x, y: tr.y, w: tr.w, h: tr.h });
     }
   }
   // guide: the middle of the picture
@@ -659,18 +731,23 @@ function drawCount(t, w, h, k, u, pulse, pad) {
 }
 // Brickognize looks at the whole guide frame and picks the biggest part in it itself: our model only says "something is held"
 // (test 9.12.2026: the tracked box was a gold fence next to the held wedge). A tap on the picture checks at once.
-function bgCount(guess) {
+function bgCount(guess, tbox, auto = false) {
   const c = live && live.cnt; if (!c || c.pending) return;
-  c.pending = true; c.armed = false; c.lastC = guess;
+  c.pending = true; c.armed = false; c.lastC = guess; c.lastAsk = performance.now();
+  try { c.lastTh = guideThumb(); } catch (e) {}
   const W = video.videoWidth, H = video.videoHeight, K = COUNT.CENTER * 0.85;
-  bgQuery(video, { x: W * (0.5 - K), y: H * (0.5 - K), w: W * 2 * K, h: H * 2 * K }).then(r => {
+  // whole guide frame first; if Brickognize is unsure there, once more with the tight box around the held part
+  // (only a confirmation is taken from the second try, the box may sit on a neighbouring part)
+  bgQuery(video, { x: W * (0.5 - K), y: H * (0.5 - K), w: W * 2 * K, h: H * 2 * K })
+    .then(r => r.why === 'unsure' && tbox ? bgQuery(video, tbox).then(r2 => r2.ok ? r2 : r, () => r) : r).then(r => {
     if (r.ok) countPart(r.ci);
-    else if (r.why === 'colour') toast(`${curSet().parts[r.ci][5]}, aber falsche Farbe – nicht gezählt`, 'warn');
-    else if (r.why === 'notset') toast('Gehört nicht zum Set – nicht gezählt', 'warn');
-    else toast('Nicht sicher erkannt. Näher heran oder anders drehen', 'warn');
+    else if (auto && (r.why === 'unsure' || r.score < 0.65)) return; // started by itself: say "wrong" only when sure
+    else if (r.why === 'colour') fx('wrong', `${curSet().parts[r.ci][5]}, aber falsche Farbe`, 'Zurück in die Kiste', r.crop);
+    else if (r.why === 'notset') fx('wrong', 'Falsches Teil', 'Gehört nicht zum Set – zurück in die Kiste', r.crop);
+    else fx('unsure', 'Nicht erkannt', 'Näher heran halten oder anders drehen', r.crop);
   }).catch(() => {
     if (guess >= 0) { toast('Brickognize nicht erreichbar, ohne Prüfung gezählt', 'warn'); countPart(guess); }
-    else toast('Brickognize nicht erreichbar', 'warn');
+    else if (!auto) toast('Brickognize nicht erreichbar', 'warn');
   }).finally(() => { if (live && live.cnt === c) c.pending = false; });
 }
 $('live').addEventListener('click', () => { if (live && live.count && bgOn()) bgCount(-1); });
