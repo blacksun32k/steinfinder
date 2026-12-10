@@ -203,3 +203,32 @@ cd gen && MODE=set GPU=1 HEADLESS=1 node run.cjs ../work/data_set1 50001 1000 4 
   „Nicht sicher erkannt“ (ohne Brickognizes englische Teilenamen). Ohne Internet: Foto zeigt Treffer ohne Prüfung, Zählen zählt nach dem lokalen Modell.
 - Live-Bild bleibt lokal (zu langsam für Anfragen je Bild).
 
+
+### set2b: Training mit Störteilen und Glas (9.12.2026 nachts)
+
+- 12 000 Bilder `MODE=set` mit dem neuen Generator (94 LDraw-Störteile, Kistenwände, Kuppeln), Start von `set2a`, 60 Epochen.
+- Echte Fotos `real3` (65 Stück, `tools/evalfalse.py`), Set-Teile-Meldungen pro Foto:
+
+  | Modell | ohne Farbprüfung | mit Farbprüfung (wie App) |
+  |---|---|---|
+  | set2a | 8,23 | 1,94 |
+  | set2b | 7,09 | 2,05 |
+
+  Die Windschutzscheibe wird ohne Farbprüfung viel seltener gemeldet (80 → 31), mit Farbprüfung bleibt es gleich.
+- Mit Brickognize an drei Fotos mit echten Set-Teilen: beide finden Stufenkeil, drei Klingen und Lochplatte; set2b meldet
+  zusätzlich einen roten Stufenkeil (oben links in `PXL_20261209_201732145.jpg`, nicht sicher bestätigt).
+
+### Teilebilder, Brickognize im Live-Bild (10.12.2026)
+
+- Jans Handytest (Live-Bild, nur lokales Modell): echte Treffer (Stufenkeil mit Flammen, Gold-Klingen, Technikstein) neben klaren
+  Fehlern (Keil 3×2 auf rotem Stein, Rundstein auf braunem Teil, Doppelbogen auf gelbem Bogen). Wunsch: in der Liste ein Bild
+  des Teils, „sonst weiß man nicht, wonach man suchen muss“; lange Namen liefen auf dem Handy aus dem Bild.
+- `gen/partpic.cjs` rendert aus den LDraw-Formen je Set-Teil ein WebP (192 px, Set-Farbe, Ansicht von vorn rechts oben,
+  Kanten betont) nach `app/parts/<nr>.webp` (28 Bilder, zusammen ~170 KB). Bilder in der Teileliste (statt Farbquadrat),
+  in den Trefferkarten und am Namensschild der Rahmen (Foto, Live, Zählen). Namen brechen um statt abgeschnitten zu werden.
+- Live-Bild mit Brickognize (Schalter wie bei Foto): jeder neue Kandidat ab 35 % wird einmal angefragt (2 gleichzeitig, höchstens
+  2 neue pro Sekunde, bei „nicht sicher“ ein zweiter Versuch), gezeigt wird nur Bestätigtes. Antworten werden für dieselbe Stelle
+  2,5 s wiederverwendet, weil die lokale Vermutung auf einem Teil zwischen Klassen springt. Statuszeile: „Brickognize bestätigt/gefragt“.
+  Nach 3 Fehlern in Folge zeigt das Live-Bild wieder die lokalen Treffer.
+  Test (Schwenk über Jans Gold-Foto, 14 s): 28 Anfragen, gezeigt nur die echten Klingen.
+- Farbprüfung Rot strenger (Farbton < 13° oder > 338°, Sättigung > 0,5, Helligkeit > 0,3): warm beleuchtetes Rotbraun lief als Rot durch.

@@ -62,6 +62,7 @@ h2{font-size:20px;font-weight:700;margin:26px 0 10px}
 .hit.sel{box-shadow:inset 0 0 0 3px var(--yel)}
 .hit canvas{display:block;width:110px;height:82px;border-radius:8px;background:#000}
 .hit span{display:flex;justify-content:space-between;padding:4px 2px 0}
+.hit .pn{justify-content:flex-start;align-items:center;gap:6px}.hit .pn img{width:28px;height:28px;border-radius:5px;background:#eceef0;flex:none}
 .empty{color:var(--soft);margin:0}
 .set{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 28px;background:var(--card);border-radius:16px;padding:16px 18px}
 .set label{display:block;font-weight:500}
@@ -75,10 +76,10 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red)}
 .modes .btn[aria-pressed=true]{background:var(--ink);color:var(--bg);box-shadow:none}
 .parts{display:none}.parts.on{display:block}
 .plist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:8px}
-.plist li{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:12px;padding:6px 8px 6px 10px}
-.plist .sw2{width:22px;height:22px;border-radius:6px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.35)}
+.plist li{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:12px;padding:6px 8px 6px 6px;min-width:0}
+.plist .pic{width:60px;height:60px;flex:none;border-radius:9px;background:#eceef0;object-fit:contain}
 .plist .q{font-weight:800;min-width:2.2em}
-.plist .nm{flex:1}.plist .nm small{display:block;color:var(--soft);font-size:12px}
+.plist .nm{flex:1;min-width:0;overflow-wrap:anywhere;hyphens:auto}.plist .nm small{display:block;color:var(--soft);font-size:12px}
 .plist button{min-height:44px;min-width:44px;border-radius:10px;border:0;font:600 14px Rubik,system-ui,sans-serif;cursor:pointer;background:var(--bg);color:var(--ink);box-shadow:inset 0 0 0 2px var(--line);padding:0 10px}
 .plist button[aria-pressed=true]{background:#2f9e44;color:#fff;box-shadow:none}
 .plist li.done .nm{opacity:.55;text-decoration:line-through}
@@ -162,14 +163,14 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red)}
     </div>
     <div class="setonly">
       <label class="sw" for="bgchk"><input type="checkbox" id="bgchk" checked> Mit Brickognize prüfen</label>
-      <small>Bei Fotos und beim Zählen schickt die App Ausschnitte der Kandidaten an brickognize.com und markiert nur, was dort als Teil aus dem Set erkannt wird. Viel weniger Fehlalarme, braucht aber Internet. Das Live-Bild bleibt auf dem Gerät.</small>
+      <small>Die App schickt Ausschnitte der Kandidaten an brickognize.com und markiert nur, was dort als Teil aus dem Set erkannt wird (Foto, Live-Bild und Zählen). Viel weniger Fehlalarme, braucht aber Internet; im Live-Bild erscheinen Rahmen dadurch etwa eine Sekunde später.</small>
     </div>
   </div>
 
   <div class="fine">
     <p><b>Tipps:</b> Teile in einer Schicht ausbreiten, gutes Licht, von schräg oben filmen oder fotografieren, nicht zu weit weg. Im Live-Bild die Kamera langsam bewegen. „Anhalten“ hält das Bild fest und sucht darin gründlich.</p>
     <p>Set-Modus: Teileliste aus dem BrickLink-Katalog, 3D-Formen der Teile aus der LDraw-Bibliothek (CC BY 4.0). Das Set-Modell kennt die Teile bisher nur aus computergerenderten Bildern und schlägt im echten Haufen viele falsche Teile vor; die Prüfung mit Brickognize (brickognize.com) sortiert sie aus.</p>
-    <p>Die Erkennung läuft auf deinem Gerät. Ausnahme: Ist im Set-Modus „Mit Brickognize prüfen“ an, gehen bei Fotos und beim Zählen Ausschnitte der gefundenen Teile (nicht das ganze Foto) an brickognize.com, einen kostenlosen Dienst für private Nutzung, der Lego-Teile erkennt. Das Modell wurde bisher nur mit computergenerierten 3D-Bildern trainiert. Bei echten Fotos kann es Steine übersehen oder ähnliche Teile markieren, etwa rote 2×4-Platten.</p>
+    <p>Die Erkennung läuft auf deinem Gerät. Ausnahme: Ist im Set-Modus „Mit Brickognize prüfen“ an, gehen bei Fotos, im Live-Bild und beim Zählen Ausschnitte der gefundenen Teile (nicht das ganze Foto) an brickognize.com, einen kostenlosen Dienst für private Nutzung, der Lego-Teile erkennt. Das Modell wurde bisher nur mit computergenerierten 3D-Bildern trainiert. Bei echten Fotos kann es Steine übersehen oder ähnliche Teile markieren, etwa rote 2×4-Platten.</p>
   </div>
 </main>
 
@@ -226,6 +227,14 @@ const isDone = c => { const st = curSet(); return !!st && (found[c] || 0) >= st.
 // the slider is the floor; a set (and single parts of it) can ask for more
 const thrFor = (c, thr) => { const st = curSet(); return st ? Math.max(thr, st.parts[c][6] || st.minS || 0) : thr; };
 const tagOf = b => { const st = curSet(); return st ? st.parts[b.c][5] : ''; };
+// pictures of the set parts, rendered from the LDraw shapes in the set colour (gen/partpic.cjs -> app/parts/<no>.webp)
+const PICS = {};
+const picUrl = c => { const st = curSet(); return st && st.parts[c] ? 'parts/' + st.parts[c][0].replace('/', '-') + '.webp' : ''; };
+function picOf(c) {
+  const u = picUrl(c); if (!u) return null;
+  let im = PICS[u]; if (!im) { im = PICS[u] = new Image(); im.src = u; }
+  return im.complete && im.naturalWidth ? im : null;
+}
 function hitWord(n, inView) {
   if (curSet()) return (n === 1 ? 'Teil aus ' : 'Teile aus ') + curSet().no + (inView ? ' im Bild' : ' gefunden');
   return (n === 1 ? 'roter 2×4-Stein' : 'rote 2×4-Steine') + (inView ? ' im Bild' : ' gefunden');
@@ -237,7 +246,7 @@ function hsv(r, g, b) {
   return [h, mx ? d / mx : 0, mx];
 }
 const COLTEST = {
-  black: (h, s, v) => v < 0.3 && s < 0.5, red: (h, s, v) => (h < 16 || h > 340) && s > 0.45 && v > 0.22,
+  black: (h, s, v) => v < 0.3 && s < 0.5, red: (h, s, v) => (h < 13 || h > 338) && s > 0.5 && v > 0.3,
   orange: (h, s, v) => h >= 28 && h <= 55 && s > 0.4 && v > 0.5, grey: (h, s, v) => s < 0.18 && v > 0.35 && v < 0.92,
   tan: (h, s, v) => h >= 25 && h <= 58 && s >= 0.12 && s <= 0.5 && v > 0.5, trans: () => true,
   brown: (h, s, v) => (h < 40 || h > 345) && s > 0.3 && v > 0.1 && v < 0.55,
@@ -461,13 +470,13 @@ function render(t = performance.now()) {
     const pad = 5 * u, x = (b.x - v.x) * k - pad, y = (b.y - v.y) * k - pad, w = b.w * k + 2 * pad, h = b.h * k + 2 * pad;
     ctx.save(); rr(x, y, w, h, 6 * u); ctx.clip();
     ctx.drawImage(img, b.x - pad / k, b.y - pad / k, w / k, h / k, x, y, w, h); ctx.restore();
-    marker(ctx, x, y, w, h, i + 1, u, pulse, 1, tagOf(b));
+    marker(ctx, x, y, w, h, i + 1, u, pulse, 1, tagOf(b), picOf(b.c));
   });
   if (hits.length && !reduce && !document.hidden) raf = requestAnimationFrame(render);
 }
 // yellow target brackets with a pulsing halo and a numbered badge
 let tagBoxes = [];
-function marker(g, x, y, w, h, label, u, pulse, alpha = 1, tag = '') {
+function marker(g, x, y, w, h, label, u, pulse, alpha = 1, tag = '', pic = null) {
   g.save(); g.globalAlpha = alpha;
   if (!reduce) { const q = 4 * u + pulse * 8 * u; g.strokeStyle = `rgba(255,212,59,${0.55 * (1 - pulse)})`; g.lineWidth = 3 * u; g.beginPath(); g.roundRect(x - q, y - q, w + 2 * q, h + 2 * q, 9 * u); g.stroke(); }
   const c = Math.min(w, h) * 0.32;
@@ -485,12 +494,13 @@ function marker(g, x, y, w, h, label, u, pulse, alpha = 1, tag = '') {
   g.fillStyle = '#1b1b1b'; g.font = `800 ${12 * u}px Rubik, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(label, bx, by + 0.5 * u);
   if (tag) { // part name under the brackets (set mode)
-    g.font = `600 ${10 * u}px Rubik, system-ui, sans-serif`; g.textAlign = 'left'; g.textBaseline = 'top';
-    const tw = g.measureText(tag).width + 8 * u, th = 15 * u, tx = Math.max(0, x); let ty = y + h + 3 * u;
+    g.font = `600 ${10 * u}px Rubik, system-ui, sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle';
+    const ps = pic ? 30 * u : 0, th = pic ? 34 * u : 15 * u, tw = g.measureText(tag).width + 8 * u + (pic ? ps + 4 * u : 0), tx = Math.max(0, Math.min(x, g.canvas.width - tw)); let ty = y + h + 3 * u;
     for (let n = 0; n < 4 && tagBoxes.some(b => tx < b[0] + b[2] && tx + tw > b[0] && ty < b[1] + b[3] && ty + th > b[1]); n++) ty += th + 2 * u;
     tagBoxes.push([tx, ty, tw, th]);
-    g.fillStyle = 'rgba(0,0,0,.72)'; g.beginPath(); g.roundRect(tx, ty, tw, 15 * u, 4 * u); g.fill();
-    g.fillStyle = '#FFD43B'; g.fillText(tag, tx + 4 * u, ty + 2.5 * u);
+    g.fillStyle = 'rgba(0,0,0,.72)'; g.beginPath(); g.roundRect(tx, ty, tw, th, 5 * u); g.fill();
+    if (pic) { g.fillStyle = '#eceef0'; g.beginPath(); g.roundRect(tx + 2 * u, ty + 2 * u, ps, ps, 4 * u); g.fill(); g.drawImage(pic, tx + 2 * u, ty + 2 * u, ps, ps); }
+    g.fillStyle = '#FFD43B'; g.fillText(tag, tx + 4 * u + (pic ? ps + 4 * u : 0), ty + th / 2 + 0.5 * u);
   }
   g.restore();
 }
@@ -527,8 +537,33 @@ function track(dets, t) {
   for (const tr of T) if (!used.has(tr)) tr.s *= 0.85;
   live.tracks = T.filter(tr => t - tr.last <= LIVE.KEEP_MS);
 }
+// Brickognize in the live view: every new candidate is asked once (2 at a time, at most 2 new per second) and only
+// confirmed parts are shown. The local guess flickers between classes on one part, so an answer is reused for the same spot.
+const BGL = { PAR: 2, PER_S: 2, MIN: 0.35, REUSE_MS: 2500 };
+const bgLiveOn = () => live && !live.count && bgOn() && (live.bgFail || 0) < 3;
+const vc = tr => tr.bg && tr.bg.ok ? tr.bg.ci : tr.c; // class to show: Brickognize's answer if there is one
+function bgLive(t) {
+  const L = live; if (!bgLiveOn()) return;
+  L.bgBusy = L.bgBusy || 0; L.bgStarts = (L.bgStarts || []).filter(x => t - x < 1000); L.bgSeen = (L.bgSeen || []).filter(v => t - v.t < BGL.REUSE_MS);
+  for (const tr of L.tracks) {
+    if (tr.bg || tr.bgAsk || t - tr.last > 250) continue;
+    const v = L.bgSeen.find(v => iou(v.box, tr) > 0.35); if (v) tr.bg = v.res;
+  }
+  const todo = L.tracks.filter(tr => !tr.bg && !tr.bgAsk && t - tr.last < 250 && tr.hits >= LIVE.BORN && tr.s >= BGL.MIN && !(tr.retry > t)).sort((p, q) => q.s - p.s);
+  while (todo.length && L.bgBusy < BGL.PAR && L.bgStarts.length < BGL.PER_S) {
+    const tr = todo.shift(), ahead = Math.min(t - tr.last, LIVE.AHEAD);
+    const box = { x: tr.x + tr.vx * ahead, y: tr.y + tr.vy * ahead, w: tr.w, h: tr.h };
+    tr.bgAsk = true; L.bgBusy++; L.bgStarts.push(t); L.bgAsked = (L.bgAsked || 0) + 1;
+    bgQuery(video, box).then(r => {
+      if (r.why === 'unsure' && !tr.tried) { tr.tried = true; tr.retry = performance.now() + 1200; tr.bgAsk = false; return; } // maybe blurred: once more
+      tr.bg = r; L.bgSeen.push({ box, t: performance.now(), res: r }); L.bgFail = 0; if (r.ok) L.bgOk = (L.bgOk || 0) + 1;
+    }).catch(() => { L.bgFail = (L.bgFail || 0) + 1; tr.bgAsk = false; tr.retry = performance.now() + 2000; })
+      .finally(() => { L.bgBusy--; });
+  }
+}
 function shown(t) {
   const thr = $('thr').value / 100;
+  if (bgLiveOn()) return live.tracks.filter(tr => tr.bg && tr.bg.ok && !isDone(tr.bg.ci) && t - tr.last <= LIVE.KEEP_MS);
   return live.tracks.filter(tr => !isDone(tr.c) && (tr.hits >= LIVE.BORN || tr.s >= 0.85) && tr.s >= thrFor(tr.c, thr) && t - tr.last <= LIVE.KEEP_MS);
 }
 function drawLive(t = performance.now()) {
@@ -543,13 +578,14 @@ function drawLive(t = performance.now()) {
     octx.clearRect(0, 0, w, h);
     const k = w / vw, u = w / 400, pulse = reduce ? 0.5 : (Math.sin(t / 260) + 1) / 2, pad = 5 * u;
     if (live.count) { drawCount(t, w, h, k, u, pulse, pad); live.raf = requestAnimationFrame(drawLive); return; }
+    bgLive(t);
     const vis = shown(t);
     tagBoxes = [];
     for (const tr of vis) {
       if (!tr.id) tr.id = ++live.nextId;
       const age = t - tr.last, alpha = age < 250 ? 1 : Math.max(0.25, 1 - (age - 250) / (LIVE.KEEP_MS - 250));
       const ahead = Math.min(age, LIVE.AHEAD), x = tr.x + tr.vx * ahead, y = tr.y + tr.vy * ahead;
-      marker(octx, x * k - pad, y * k - pad, tr.w * k + 2 * pad, tr.h * k + 2 * pad, tr.id, u, pulse, alpha, tagOf(tr));
+      marker(octx, x * k - pad, y * k - pad, tr.w * k + 2 * pad, tr.h * k + 2 * pad, tr.id, u, pulse, alpha, tagOf({ c: vc(tr) }), picOf(vc(tr)));
     }
     $('num').textContent = vis.length;
     $('numtxt').textContent = hitWord(vis.length, true);
@@ -607,7 +643,7 @@ function drawCount(t, w, h, k, u, pulse, pad) {
     const st = curSet(), p = st.parts[tr.c], done = isDone(tr.c);
     const x = tr.x * k - pad, y = tr.y * k - pad, bw = tr.w * k + 2 * pad, bh = tr.h * k + 2 * pad;
     tagBoxes = [];
-    marker(octx, x, y, bw, bh, '+', u, pulse, 1, p ? p[5] : '');
+    marker(octx, x, y, bw, bh, '+', u, pulse, 1, p ? p[5] : '', picOf(tr.c));
     const f = c.armed ? Math.min(1, (t - c.since) / COUNT.HOLD_MS) : 1;
     octx.fillStyle = 'rgba(0,0,0,.6)'; octx.fillRect(x, y - 10 * u, bw, 6 * u);
     octx.fillStyle = done ? '#FFD43B' : '#2f9e44'; octx.fillRect(x, y - 10 * u, bw * f, 6 * u);
@@ -662,7 +698,7 @@ async function liveLoop() {
     me.ms = me.ms ? 0.8 * me.ms + 0.2 * (t1 - t0) : t1 - t0;
     if (me.lastRun) { const f = 1000 / (t1 - me.lastRun); me.fps = me.fps ? 0.8 * me.fps + 0.2 * f : f; }
     me.lastRun = t1; me.runs++;
-    $('stats').textContent = `${backend}${me.deep ? ' gründlich' : ''} · ${me.fps ? me.fps.toFixed(1) : '–'} Erkennungen/s · ${Math.round(me.ms)} ms`;
+    $('stats').textContent = `${backend}${me.deep ? ' gründlich' : ''} · ${me.fps ? me.fps.toFixed(1) : '–'} Erkennungen/s · ${Math.round(me.ms)} ms${bgLiveOn() ? ` · Brickognize ${me.bgOk || 0}/${me.bgAsked || 0}` : bgOn() && (me.bgFail || 0) >= 3 ? ' · Brickognize nicht erreichbar' : ''}`;
     await new Promise(r => setTimeout(r, 0)); // let the page breathe between runs
   }
 }
@@ -729,7 +765,7 @@ function listHits() {
     const sp = document.createElement('span'); const n = document.createElement('b'); n.textContent = '#' + (i + 1);
     const p = document.createElement('em'); p.style.fontStyle = 'normal'; p.textContent = Math.round(b.s * 100) + ' %';
     sp.append(n, p); btn.append(c, sp);
-    if (curSet()) { const nm = document.createElement('span'); nm.textContent = tagOf(b); btn.append(nm); btn.setAttribute('aria-label', `Treffer ${i + 1}, ${tagOf(b)}, heranzoomen`); }
+    if (curSet()) { const nm = document.createElement('span'); nm.className = 'pn'; const pi = document.createElement('img'); pi.src = picUrl(b.c); pi.alt = ''; nm.append(pi, tagOf(b)); btn.append(nm); btn.setAttribute('aria-label', `Treffer ${i + 1}, ${tagOf(b)}, heranzoomen`); }
     btn.addEventListener('click', () => { sel = sel === i ? -1 : i; update(); if (sel >= 0) $('stage').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }); });
     box.append(btn);
   });
@@ -758,7 +794,7 @@ function renderParts() {
   st.parts.forEach(([no, name, cname, ck, q], i) => {
     const n = Math.min(found[i] || 0, q); got += n; tot += q;
     const li = document.createElement('li'); if (n >= q) li.className = 'done';
-    const sw = document.createElement('span'); sw.className = 'sw2'; sw.style.background = COL[ck];
+    const sw = document.createElement('img'); sw.className = 'pic'; sw.src = picUrl(i); sw.alt = ''; sw.loading = 'lazy'; sw.width = 60; sw.height = 60;
     const qq = document.createElement('span'); qq.className = 'q'; qq.textContent = q + '×';
     const nm = document.createElement('span'); nm.className = 'nm'; nm.textContent = name;
     const sm = document.createElement('small'); sm.textContent = cname + ' · ' + no; nm.append(sm);
