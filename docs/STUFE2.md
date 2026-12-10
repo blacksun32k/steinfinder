@@ -249,3 +249,14 @@ cd gen && MODE=set GPU=1 HEADLESS=1 node run.cjs ../work/data_set1 50001 1000 4 
 - Live-Leiste auf schmalen Bildschirmen in einer Reihe statt drei volle Breiten übereinander (verdeckten das Bild).
 - Test (Hoch- und Querformat, Video aus Jans Fotos): Stufenkeil gezählt 1/2 → Gitter „Falsches Teil“ → Stufenkeil 2/2 komplett →
   Stufenkeil „schon alle 2“; leerer Hintergrund ohne Meldung.
+
+### Erkenner „irgendein Teil“ teil1 (10.12.2026)
+
+- Eine Klasse „Teil“, Start von set2b, 40 Epochen auf `work/data_teil` (6000 Renderbilder `MODE=any` + 2933 Danziger Fotos,
+  Hardlinks). Eigene Prüfmenge: mAP50 0,897, mAP50-95 0,752.
+- Auf Jans Fotos (Augenschein, 6 Bilder, 1024 px, ab 30 %): ausgebreitete Teile auf dem Teppich sehr gut (180 Rahmen, fast
+  jedes Teil), lockerer Haufen ordentlich (25–40), aber dichte einfarbige Haufen (Gold-Kiste: 1) und Fotos durch die
+  Klarsicht-Kiste (5–8) schwach; der Stufenkeil mit Flammen wurde übersehen (das Set-Modell findet ihn).
+- Noch nicht in der App. Idee: Kandidaten = Set-Modell ∪ („irgendein Teil“ in einer Set-Farbe), dann Brickognize.
+- Live-Bild: nach 3 Brickognize-Fehlern in Folge 15 s Pause mit lokalen Treffern („nicht erreichbar, neuer Versuch gleich“),
+  danach wieder Prüfung (vorher blieb das Live-Bild bis zum Neustart ohne Prüfung). Test mit 8 s künstlichem Ausfall: erholt sich.

@@ -549,7 +549,9 @@ function track(dets, t) {
 // Brickognize in the live view: every new candidate is asked once (2 at a time, at most 2 new per second) and only
 // confirmed parts are shown. The local guess flickers between classes on one part, so an answer is reused for the same spot.
 const BGL = { PAR: 2, PER_S: 2, MIN: 0.35, REUSE_MS: 2500 };
-const bgLiveOn = () => live && !live.count && bgOn() && (live.bgFail || 0) < 3;
+// after 3 failures in a row (offline, or the service turns requests away) the live view shows local hits for 15 s, then tries again
+const bgPaused = () => !!live && live.bgPause > performance.now();
+const bgLiveOn = () => live && !live.count && bgOn() && !bgPaused();
 const vc = tr => tr.bg && tr.bg.ok ? tr.bg.ci : tr.c; // class to show: Brickognize's answer if there is one
 function bgLive(t) {
   const L = live; if (!bgLiveOn()) return;
@@ -566,7 +568,7 @@ function bgLive(t) {
     bgQuery(video, box).then(r => {
       if (r.why === 'unsure' && !tr.tried) { tr.tried = true; tr.retry = performance.now() + 1200; tr.bgAsk = false; return; } // maybe blurred: once more
       tr.bg = r; L.bgSeen.push({ box, t: performance.now(), res: r }); L.bgFail = 0; if (r.ok) L.bgOk = (L.bgOk || 0) + 1;
-    }).catch(() => { L.bgFail = (L.bgFail || 0) + 1; tr.bgAsk = false; tr.retry = performance.now() + 2000; })
+    }).catch(() => { L.bgFail = (L.bgFail || 0) + 1; tr.bgAsk = false; tr.retry = performance.now() + 2000; if (L.bgFail >= 3) { L.bgFail = 0; L.bgPause = performance.now() + 15000; } })
       .finally(() => { L.bgBusy--; });
   }
 }
@@ -775,7 +777,7 @@ async function liveLoop() {
     me.ms = me.ms ? 0.8 * me.ms + 0.2 * (t1 - t0) : t1 - t0;
     if (me.lastRun) { const f = 1000 / (t1 - me.lastRun); me.fps = me.fps ? 0.8 * me.fps + 0.2 * f : f; }
     me.lastRun = t1; me.runs++;
-    $('stats').textContent = `${backend}${me.deep ? ' gründlich' : ''} · ${me.fps ? me.fps.toFixed(1) : '–'} Erkennungen/s · ${Math.round(me.ms)} ms${bgLiveOn() ? ` · Brickognize ${me.bgOk || 0}/${me.bgAsked || 0}` : bgOn() && (me.bgFail || 0) >= 3 ? ' · Brickognize nicht erreichbar' : ''}`;
+    $('stats').textContent = `${backend}${me.deep ? ' gründlich' : ''} · ${me.fps ? me.fps.toFixed(1) : '–'} Erkennungen/s · ${Math.round(me.ms)} ms${bgLiveOn() ? ` · Brickognize ${me.bgOk || 0}/${me.bgAsked || 0}` : bgOn() && !me.count && bgPaused() ? ' · Brickognize nicht erreichbar, neuer Versuch gleich' : ''}`;
     await new Promise(r => setTimeout(r, 0)); // let the page breathe between runs
   }
 }
