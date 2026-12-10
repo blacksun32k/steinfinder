@@ -66,6 +66,7 @@ h2{font-size:20px;font-weight:700;margin:26px 0 10px}
 .empty{color:var(--soft);margin:0}
 .set{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px 28px;background:var(--card);border-radius:16px;padding:16px 18px}
 .set label{display:block;font-weight:500}
+.logrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px}.logrow .btn{min-height:44px;padding:8px 14px;font-size:15px}#logn{color:var(--soft);font-size:14px}
 .set small{display:block;color:var(--soft);font-size:13px}
 input[type=range]{width:100%;height:44px;accent-color:var(--red)}
 .sw{display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer}
@@ -173,6 +174,11 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red)}
     <div class="setonly">
       <label class="sw" for="bgchk"><input type="checkbox" id="bgchk" checked> Mit Brickognize prüfen</label>
       <small>Die App schickt Ausschnitte der Kandidaten an brickognize.com und markiert nur, was dort als Teil aus dem Set erkannt wird (Foto, Live-Bild und Zählen). Viel weniger Fehlalarme, braucht aber Internet; im Live-Bild erscheinen Rahmen dadurch etwa eine Sekunde später.</small>
+    </div>
+    <div>
+      <label class="sw" for="logchk"><input type="checkbox" id="logchk"> Protokoll für die Fehlersuche</label>
+      <small>Merkt sich, was die App gesehen und was Brickognize geantwortet hat: Fotos verkleinert, Ausschnitte der Kandidaten, im Live-Bild und beim Zählen alle 4 Sekunden ein kleines Bild. Bleibt auf diesem Gerät, bis du es teilst (z. B. in OneDrive).</small>
+      <div class="logrow"><button class="btn" id="logshare" type="button">Protokoll teilen</button><button class="btn" id="logclear" type="button">Löschen</button><span id="logn"></span></div>
     </div>
   </div>
 
@@ -353,6 +359,59 @@ async function detectJobs(src, W, H, jobs, before) {
   }
   return nms(all);
 }
+// ---------- debug protocol (setting "Protokoll für die Fehlersuche", off by default) ----------
+// Keeps what the app saw and what Brickognize answered in IndexedDB on the device; "Protokoll teilen" hands it over as one
+// text file (JSON) via the share sheet, e.g. to OneDrive, so real sessions can be looked at on the PC (tools/logview.py).
+const LOG = { MAX: 800, SNAP_MS: 4000, VER: '10.12.2026' };
+let logDb = null, logN = 0;
+const logOn = () => $('logchk').checked;
+const rb = b => [b.x, b.y, b.w, b.h].map(v => Math.round(v));
+const pn = c => { const st = curSet(); return st && c >= 0 && st.parts[c] ? st.parts[c][0] : c; };
+const logCtx = src => src === video ? (live && live.count ? 'zaehlen' : 'live') : 'foto';
+function logOpen() {
+  return logDb || (logDb = new Promise((res, rej) => {
+    const r = indexedDB.open('sf_log', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('e', { autoIncrement: true });
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  }));
+}
+const logReq = r => new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+function logShowN() { $('logn').textContent = logN ? `${logN} Einträge` : 'leer'; }
+async function logAdd(e) {
+  if (!logOn()) return;
+  try {
+    const db = await logOpen(); e.t = new Date().toISOString();
+    await logReq(db.transaction('e', 'readwrite').objectStore('e').add(e));
+    if (++logN > LOG.MAX) { // keep the newest 90 %
+      const st = db.transaction('e', 'readwrite').objectStore('e'), n = await logReq(st.count()), drop = n - Math.floor(LOG.MAX * 0.9);
+      const keys = drop > 0 ? await logReq(st.getAllKeys(null, drop)) : [];
+      for (const k of keys) st.delete(k);
+      logN = n - keys.length;
+    }
+    logShowN();
+  } catch (err) { console.warn('Protokoll', err); }
+}
+function logPic(src, x, y, w, h, max, q = 0.7) { // small JPEG as data URL
+  const k = Math.min(1, max / Math.max(w, h)), c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+  c.getContext('2d').drawImage(src, x, y, w, h, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', q);
+}
+const logSettings = () => ({ set: mode, thr: +$('thr').value, deep: $('deep').checked, col: $('colchk').checked, bg: $('bgchk').checked, backend });
+async function logExport() {
+  try {
+    const db = await logOpen(), all = await logReq(db.transaction('e').objectStore('e').getAll());
+    if (!all.length) { toast('Das Protokoll ist leer. Erst einschalten, dann suchen oder zählen.', 'warn'); return; }
+    const now = new Date(), z = v => String(v).padStart(2, '0'), name = `steinfinder-protokoll-${now.getFullYear()}${z(now.getMonth() + 1)}${z(now.getDate())}-${z(now.getHours())}${z(now.getMinutes())}.txt`;
+    const head = { app: 'Steinfinder', ver: LOG.VER, ua: navigator.userAgent, exported: now.toISOString(), n: all.length, ...logSettings() };
+    const file = new File([JSON.stringify({ head, entries: all })], name, { type: 'text/plain' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'Steinfinder-Protokoll' }); return; } catch (e) { if (e.name === 'AbortError') return; }
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  } catch (err) { toast('Protokoll konnte nicht geteilt werden: ' + (err && err.message || err), 'warn'); }
+}
 // ---------- Brickognize check (set mode, needs internet): crops of candidates go to api.brickognize.com ----------
 // test 9.12.2026 on 20 crops from Jan's photos: about 15-17 named right, and it confirmed exactly the 3 real set parts
 // MIN 0.25 (was 0.3): on 33 pile photos 2 more set parts for about 2 more crops per photo; 0.15-0.25 brought none (10.12.2026)
@@ -386,6 +445,8 @@ async function bgQuery(src, b, mf = 0.15) {
     const r = await fetch(BG.URL, { method: 'POST', body: fd, signal: ctl.signal });
     if (!r.ok) throw new Error('HTTP ' + r.status);
     const j = await r.json(), it = (j.items || [])[0], col = ((j.colors || [])[0] || {}).name || '', bb = j.bounding_box;
+    if (logOn()) logAdd({ type: 'bg', ctx: logCtx(src), box: rb(b), mf, crop: logPic(c, 0, 0, c.width, c.height, 200),
+      items: (j.items || []).slice(0, 3).map(i => [i.id, i.name, +i.score.toFixed(3)]), colors: (j.colors || []).slice(0, 2).map(x => [x.name, +x.score.toFixed(3)]) });
     // Brickognize also says where in the crop the part is: back to picture pixels
     const box = bb && bb.image_width && bb.image_height ? { x: sx + bb.left * sw / bb.image_width, y: sy + bb.upper * sh / bb.image_height,
       w: (bb.right - bb.left) * sw / bb.image_width, h: (bb.lower - bb.upper) * sh / bb.image_height } : null;
@@ -394,7 +455,7 @@ async function bgQuery(src, b, mf = 0.15) {
     if (ci < 0) return { ok: false, why: 'notset', id: it.id, name: it.name, col, crop: c, score: it.score };
     if ($('colchk').checked && !bgColourOk(j.colors, curSet().parts[ci][3])) return { ok: false, why: 'colour', ci, id: it.id, name: it.name, col, crop: c, score: it.score };
     return { ok: true, ci, id: it.id, name: it.name, col, score: it.score, box };
-  } finally { clearTimeout(to); }
+  } catch (e) { logAdd({ type: 'bg', ctx: logCtx(src), box: rb(b), mf, err: String(e && e.message || e) }); throw e; } finally { clearTimeout(to); }
 }
 async function bgCheck(src) {
   const list = cands.filter(b => b.s >= BG.MIN && !isDone(b.c)).sort((p, q) => q.s - p.s).slice(0, BG.MAX);
@@ -442,6 +503,9 @@ async function analyse(src) {
   busy(false); busyNow = false;
   update();
   if (note) $('src').textContent = note;
+  if (logOn()) logAdd({ type: 'foto', W, H, pic: logPic(src, 0, 0, W, H, 1024), ...logSettings(), bgState, hits: hits.length, note,
+    cands: cands.filter(b => b.s >= 0.1).sort((p, q) => q.s - p.s).slice(0, 80).map(b => ({ box: rb(b), s: +b.s.toFixed(3), c: pn(b.c),
+      bg: b.bg ? (b.bg.ok ? 'ok ' + pn(b.bg.ci) : (b.bg.why || '') + ' ' + (b.bg.id || '')) : null })) });
   if ($('deep').checked !== deep) return analyse(src);
   console.log(`detect ${jobs.length} pass(es) in ${(performance.now() - t0).toFixed(0)} ms`);
 }
@@ -752,6 +816,7 @@ function bgCount(guess, tbox, auto = false) {
   // (only a confirmation is taken from the second try, the box may sit on a neighbouring part)
   bgQuery(video, { x: W * (0.5 - K), y: H * (0.5 - K), w: W * 2 * K, h: H * 2 * K })
     .then(r => r.why === 'unsure' && tbox ? bgQuery(video, tbox).then(r2 => r2.ok ? r2 : r, () => r) : r).then(r => {
+    logAdd({ type: 'zaehlen', guess: pn(guess), trigger: auto ? 'bildwechsel' : guess >= 0 ? 'modell' : 'tipp', res: r.ok ? 'gezählt ' + pn(r.ci) : (r.why || '') + ' ' + (r.id || ''), score: r.score ? +r.score.toFixed(3) : null });
     if (r.ok) countPart(r.ci);
     else if (auto && (r.why === 'unsure' || r.score < 0.65)) return; // started by itself: say "wrong" only when sure
     else if (r.why === 'colour') fx('wrong', `${curSet().parts[r.ci][5]}, aber falsche Farbe`, 'Zurück in die Kiste', r.crop);
@@ -784,6 +849,12 @@ async function liveLoop() {
     if (live !== me) break;
     const t1 = performance.now();
     track(dets, t1);
+    if (logOn() && t1 - (me.logT || 0) > LOG.SNAP_MS) {
+      me.logT = t1;
+      logAdd({ type: me.count ? 'zaehlen-bild' : 'live-bild', W, H, pic: logPic(video, 0, 0, W, H, 640), deep: me.deep, fps: +(me.fps || 0).toFixed(1),
+        tracks: me.tracks.filter(tr => t1 - tr.last < 300).map(tr => ({ box: rb(tr), s: +tr.s.toFixed(3), c: pn(tr.c), hits: tr.hits,
+          bg: tr.bg ? (tr.bg.ok ? 'ok ' + pn(tr.bg.ci) : (tr.bg.why || '') + ' ' + (tr.bg.id || '')) : tr.bgAsk ? 'fragt' : null })) });
+    }
     me.ms = me.ms ? 0.8 * me.ms + 0.2 * (t1 - t0) : t1 - t0;
     if (me.lastRun) { const f = 1000 / (t1 - me.lastRun); me.fps = me.fps ? 0.8 * me.fps + 0.2 * f : f; }
     me.lastRun = t1; me.runs++;
@@ -811,6 +882,7 @@ async function startLive() {
   video.srcObject = stream;
   try { await video.play(); } catch (e) { /* autoplay is allowed for muted video after a tap */ }
   live = { stream, tracks: [], nextId: 0, runs: 0, lastRun: 0, ms: 0, fps: 0, raf: 0, lock: null, count: false };
+  logAdd({ type: 'start', what: 'live', ver: LOG.VER, ua: navigator.userAgent, ...logSettings() });
   $('countbtn').setAttribute('aria-pressed', false);
   try { live.lock = await navigator.wakeLock?.request('screen'); } catch (e) { /* not supported: screen may dim */ }
   sel = -1; cancelAnimationFrame(raf);
@@ -876,6 +948,17 @@ $('bgchk').addEventListener('change', () => {
   try { localStorage.setItem('sf_bg', $('bgchk').checked ? '1' : '0'); } catch (e) {}
   if (img && session && !busyNow && !live) analyse(img);
 });
+try { if (localStorage.getItem('sf_log') === '1') $('logchk').checked = true; } catch (e) {}
+$('logchk').addEventListener('change', () => {
+  try { localStorage.setItem('sf_log', logOn() ? '1' : '0'); } catch (e) {}
+  if (logOn()) logAdd({ type: 'start', what: 'protokoll an', ver: LOG.VER, ua: navigator.userAgent, ...logSettings() });
+});
+$('logshare').addEventListener('click', logExport);
+$('logclear').addEventListener('click', async () => {
+  if (!confirm('Protokoll auf diesem Gerät löschen?')) return;
+  try { const db = await logOpen(); await logReq(db.transaction('e', 'readwrite').objectStore('e').clear()); logN = 0; logShowN(); } catch (e) { toast('Löschen ging nicht', 'warn'); }
+});
+if (window.indexedDB) logOpen().then(db => logReq(db.transaction('e').objectStore('e').count())).then(n => { logN = n; logShowN(); }).catch(() => { $('logn').textContent = 'nicht verfügbar'; });
 function saveFound() { try { localStorage.setItem('sf_found_71780', JSON.stringify(found)); } catch (e) {} }
 function renderParts() {
   const st = curSet(), ul = $('plist'); ul.innerHTML = ''; if (!st) return;

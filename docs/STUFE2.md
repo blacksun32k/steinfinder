@@ -370,3 +370,21 @@ Vergleich in der echten App; Brickognize-Antworten zwischengespeichert, damit gl
 - Ohne Jans Zutun: TU-Fotos der 17 vorhandenen Set-Teile freistellen und auf Jans Haufenfotos kleben (Copy-Paste), als
   echt aussehende Lernbilder mit bekannten Rahmen. Messbar ohne Brickognize: Findet das Modell an den bisher bestätigten
   Fundstellen einen Kandidaten?
+
+### Protokoll für die Fehlersuche, Jans Fotos vom 10.12. abends
+
+**Protokoll (Einstellung „Protokoll für die Fehlersuche“, Standard aus):** speichert auf dem Gerät (IndexedDB, höchstens 800
+Einträge, älteste fliegen raus): jedes analysierte Foto verkleinert (1024 px) mit allen Kandidaten ab 10 % und dem
+Brickognize-Urteil; jede Brickognize-Anfrage mit Ausschnitt (200 px), Rand und Antwort (oder Fehler); im Live-Bild und beim
+Zählen alle 4 s ein Bild (640 px) mit den verfolgten Rahmen; jedes Zählergebnis mit Auslöser (Modell, Tipp, Bildwechsel).
+„Protokoll teilen“ gibt eine Textdatei (JSON, `steinfinder-protokoll-JJJJMMTT-HHMM.txt`) über das Teilen-Menü weiter, z. B.
+in OneDrive; ohne Teilen-Menü wird sie heruntergeladen. Auswerten: `python tools/logview.py <datei> <ordner>` (Bilder mit
+Rahmen: grün bestätigt, rot abgelehnt, gelb nicht geprüft; `report.html`).
+Getestet mit nachgestellter Handykamera: Foto, 9 s Live, 14 s Zählen → 49 Einträge, 0,7 MB, nach Neuladen bleibt die Einstellung.
+Echtes Mitschauen in Echtzeit bräuchte einen Empfänger auf dem PC (offener Port, Zertifikat); erst nach Jans Entscheidung.
+
+**Jans 21 Fotos (`work/real4`, Tisch und Kiste):** Jan berichtete, im Live-Bild sei nur das Katana erkannt worden, der Rest erst
+beim Zählen in der Hand. Die Fotoprüfung am PC (gleiche App) findet auf 6 der 21 Fotos Set-Teile, im Bild nachgesehen alle
+plausibel: auf dem Tischfoto …200910305 Katana, Bogen 2×2 und Lenkrad (alle drei), in der Kiste der Stufenkeil (4 Fotos),
+Bogen 1×2 (2) und die orange Platte 4×4. Das Foto (2048 px, 5 Kacheln) ist also deutlich stärker als das Live-Bild
+(Video 1280×720, ohne WebGPU nur 1 Durchgang, Brickognize erst ab 35 %, 15 % Rand). Für den Haufen: Foto oder „Anhalten“.
