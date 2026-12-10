@@ -260,3 +260,32 @@ cd gen && MODE=set GPU=1 HEADLESS=1 node run.cjs ../work/data_set1 50001 1000 4 
 - Noch nicht in der App. Idee: Kandidaten = Set-Modell ∪ („irgendein Teil“ in einer Set-Farbe), dann Brickognize.
 - Live-Bild: nach 3 Brickognize-Fehlern in Folge 15 s Pause mit lokalen Treffern („nicht erreichbar, neuer Versuch gleich“),
   danach wieder Prüfung (vorher blieb das Live-Bild bis zum Neustart ohne Prüfung). Test mit 8 s künstlichem Ausfall: erholt sich.
+
+### Wie viele Set-Teile übersieht die App? (`tools/recall.py`, 10.12.2026)
+
+Kandidaten wie in der App (Set-Modell set2a ab 30 %, Farbprüfung, höchstens 40) plus alle Rahmen des Erkenners teil1 (ab 25 %)
+in einer Set-Farbe, höchstens 60 nach Größe. Jeder Ausschnitt geht an Brickognize (gedrosselt auf 1/s, Antworten im Zwischenspeicher
+`work/recallN/brickognize_cache.json`). Ein Ausschnitt zählt als echtes Set-Teil, wenn Brickognize ein Teil der Liste mit ≥ 50 %
+und passender Farbe nennt. Es gibt keine vollständigen Labels: Teile, die keiner der beiden Wege vorschlägt, fehlen auch hier.
+
+| Fotos | Anfragen | echte Set-Teile | über Set-Modell (App heute) | nur über teil1 |
+|---|---|---|---|---|
+| 8 aus real3 (`work/recall1`) | 329 | 5 | 3 (76919, 66955 ×2) | 2 (28802, 3020) |
+| 8 weitere (`work/recall2`) | 343 | 9 | 4 (61409, 37352, 15068, 76919) | 5 (6564/6565 ×2, 3020 ×2, 15068); 6564 auf 062650067 sieht nach Augenschein falsch aus |
+
+- 3020 (schwarze Platte 2×4): Set-Modell sieht dort nichts, teil1 auf Platz 8 nach Größe (Sicherheit 0,82).
+- 28802: Set-Modell hat den Rahmen (59 %), Brickognize erkennt das Teil, nennt aber unsicher Grau (40 %/38 %) → verworfen.
+  Der etwas andere teil1-Ausschnitt wird als schwarz erkannt. Platz 43 nach Größe.
+- Brickognizes Farburteil ist verlässlich: von 25 wegen Farbe verworfenen Set-Teil-Antworten hatten 23 sichtbar die falsche Farbe
+  (weiß, beige, grau statt schwarz/rot). Die Farbregel bleibt.
+
+**Einbauversuch (nicht übernommen):** teil1 als `weights/teil_v2.pt`, in der App bei eingeschalteter Brickognize-Prüfung nach dem
+Set-Modell (5 Kacheln à 512), Rahmen in einer Set-Farbe, sortiert nach dem schwächsten Set-Signal an der Stelle (Set-Modell ab 8 %),
+höchstens 8 zusätzliche Anfragen. In der Nachrechnung (Python, gleiche Kachelung) lagen 4 der 7 zusätzlichen Funde unter den ersten 8.
+In der echten App auf denselben 16 Fotos: **0 zusätzliche Funde** bei etwa 7 Anfragen mehr pro Foto (8 Treffer mit und ohne Zusatz).
+Grund: Brickognize antwortet auf leicht verschobene Ausschnitte desselben Teils oft anders (Beispiel 3020 auf …201824643: App-Rahmen
+mit 84 % Überlappung zum „Fund“, Brickognize nennt aber das goldene Teil daneben). Die zusätzlichen Funde der Messung waren also
+zum Teil glückliche Ausschnitte; das gilt vermutlich auch für einen Teil der Funde über das Set-Modell.
+Code liegt in `work/index_mit_teil.html`, Modell in `work/models/model_teil_v2.json` bzw. `teil_v2.pt`.
+Folgerung: Mehr Kandidaten bringen wenig, solange die Antwort am Ausschnitt hängt. Ansatzpunkte wären mehrere Ausschnitte je Kandidat
+(Rand 5 % und 15 %) oder eine eigene, lokale Prüfung.
