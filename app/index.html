@@ -354,7 +354,9 @@ async function detectJobs(src, W, H, jobs, before) {
 }
 // ---------- Brickognize check (set mode, needs internet): crops of candidates go to api.brickognize.com ----------
 // test 9.12.2026 on 20 crops from Jan's photos: about 15-17 named right, and it confirmed exactly the 3 real set parts
-const BG = { URL: 'https://api.brickognize.com/predict/parts/?top_k_items=3&predict_color=true&top_k_colors=2', MIN: 0.3, MAX: 40, PAR: 4, SIM: 0.5 };
+const BG = { URL: 'https://api.brickognize.com/predict/parts/?top_k_items=3&predict_color=true&top_k_colors=2', MIN: 0.3, MAX: 40, PAR: 4, SIM: 0.5,
+  M: 0.05 }; // M: margin around a photo candidate. Pile photos 10.12.2026: 12 instead of 7 set parts on 16 photos, 7 = 7 on 17 others;
+              // per candidate 11 confirmed only with 5 %, 3 only with 15 %, no extra false hits seen (tools/multicrop.py, docs/STUFE2.md)
 const BL_COLS = { black: ['Black'], red: ['Red'], orange: ['Bright Light Orange', 'Orange', 'Medium Orange'], grey: ['Light Bluish Gray', 'Light Gray'],
   tan: ['Tan'], brown: ['Reddish Brown'], gold: ['Pearl Gold', 'Metallic Gold', 'Flat Dark Gold'] };
 const ALT = { '28802': ['2436b', '2436'], '32064': ['32064a', '32064b'], '3023': ['3023b'], '3829c01': ['3829'] }; // other moulds, same part
@@ -369,8 +371,8 @@ function bgColourOk(cols, key) {
   const want = BL_COLS[key]; if (!want || !cols || !cols.length) return true; // windscreen: any trans colour
   return cols.slice(0, 2).some(c => want.includes(c.name) && c.score >= 0.25);
 }
-async function bgQuery(src, b) {
-  const W = src.videoWidth || src.width, H = src.videoHeight || src.height, m = Math.max(b.w, b.h) * 0.15;
+async function bgQuery(src, b, mf = 0.15) {
+  const W = src.videoWidth || src.width, H = src.videoHeight || src.height, m = Math.max(b.w, b.h) * mf;
   const sx = Math.max(0, b.x - m), sy = Math.max(0, b.y - m), sw = Math.min(W, b.x + b.w + m) - sx, sh = Math.min(H, b.y + b.h + m) - sy;
   const k = Math.min(1, 400 / Math.max(sw, sh)), c = document.createElement('canvas');
   c.width = Math.max(1, Math.round(sw * k)); c.height = Math.max(1, Math.round(sh * k));
@@ -399,7 +401,11 @@ async function bgCheck(src) {
   const worker = async () => {
     while (next < list.length) {
       const b = list[next++];
-      try { b.bg = await bgQuery(src, b); if (b.bg.ok) { b.c0 = b.c; b.c = b.bg.ci; } } catch (e) { fails++; }
+      try {
+        b.bg = await bgQuery(src, b, BG.M);
+        if (b.bg.why === 'unsure') b.bg = await bgQuery(src, b).catch(() => b.bg); // undecided: once more with the wider crop
+        if (b.bg.ok) { b.c0 = b.c; b.c = b.bg.ci; }
+      } catch (e) { fails++; }
       done++; busy(true, `Prüfe mit Brickognize … ${done} von ${list.length}`, done / Math.max(1, list.length));
     }
   };

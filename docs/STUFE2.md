@@ -300,3 +300,29 @@ Folgerung: Mehr Kandidaten bringen wenig, solange die Antwort am Ausschnitt hän
   ringsum der Haufen. Für einen Offline-Prüfer bräuchte es Lernbilder mit Gewühl drumherum (z. B. freigestellte TU-Teile auf
   Haufen-Hintergründe kleben oder Ausschnitte aus dem Generator).
 - Gewichte: `work/runs/cls1/weights/best.pt` (nicht im Repo).
+
+### Ausschnittgröße für Brickognize (`tools/multicrop.py`, `tools/appcands.cjs`, 10.12.2026)
+
+Frage: Hilft es, Brickognize denselben Kandidaten mit anderen Ausschnitten zu zeigen? Grundlage sind die echten Kandidaten der App
+(mit `appcands.cjs` aus der App ausgelesen); `multicrop.py` fragt sie mit anderen Rändern erneut (1 Anfrage/s, Cache).
+
+| | Rand 15 % (bisher) | Rand 5 % | Rand 35 % |
+|---|---|---|---|
+| Stichprobe 1: 16 Fotos der Messung oben, Nachrechnung Python | 9 | **12** | 9 |
+| Stichprobe 1, echte App | 7 (163 Anfragen) | **12** (163 Anfragen) | – |
+| Stichprobe 2: 17 andere Fotos aus real3 (jedes dritte), echte App | 7 (160 Anfragen) | 7 (194 Anfragen, mit Nachfrage) | – |
+
+Gezählt sind verschiedene Set-Teile je Foto (bestätigt von Brickognize, richtige Farbe).
+- Je Kandidat über beide Stichproben: 11 nur mit 5 % bestätigt, 3 nur mit 15 %, 13 mit beiden.
+- Alle neu bestätigten Teile im Bild nachgesehen (Katana, Bogen 1×2, Rundstein, Klinge, Stufenkeil): kein zusätzlicher Fehltreffer.
+- Schon derselbe Rand mit anders gerechnetem Bild (Python statt Browser) ändert Antworten: 9 statt 7. Ein Teil der Unterschiede ist Zufall.
+- Vermuteter Grund für 5 %: Im engen Ausschnitt sieht Brickognize weniger Nachbarteile und nennt seltener das Teil daneben.
+- Stichprobe 2 zeigt aber keinen Gewinn (7 und 7). Zusammen 14 → 19 Teile; der echte Vorteil ist also deutlich kleiner als in
+  Stichprobe 1, an der die Idee entstand, und mit 33 Fotos nicht sicher belegt. Schaden war keiner zu sehen.
+- 35 % bringt nichts zusätzlich; mehrere Ausschnitte je Kandidat (alle Ränder zusammen) fanden in Stichprobe 1 nicht mehr als 5 % allein.
+
+**Übernommen:** Fotoprüfung mit 5 % Rand (`BG.M`). Ist Brickognize unsicher (unter 50 %), fragt die App einmal mit 15 % nach.
+In Stichprobe 1 hätte das ein weiteres Teil gebracht (Gitterschräge, sehr kleiner Rahmen). Kosten: etwa 20 % mehr Anfragen.
+Ausfall geprüft (Brickognize gesperrt, immer unsicher, unsicher und dann gesperrt): Treffer ohne Prüfung bzw. 0 bestätigt, keine Fehler.
+Live-Bild und Zählen bleiben bei 15 %; dort sind die Rahmen ungenauer.
+Messdaten: `work/multicrop/` (Kandidaten `app_cands.json`, `app05_cands.json`, `chk15_cands.json`, `chk05_cands.json`).
