@@ -388,3 +388,15 @@ beim Zählen in der Hand. Die Fotoprüfung am PC (gleiche App) findet auf 6 der 
 plausibel: auf dem Tischfoto …200910305 Katana, Bogen 2×2 und Lenkrad (alle drei), in der Kiste der Stufenkeil (4 Fotos),
 Bogen 1×2 (2) und die orange Platte 4×4. Das Foto (2048 px, 5 Kacheln) ist also deutlich stärker als das Live-Bild
 (Video 1280×720, ohne WebGPU nur 1 Durchgang, Brickognize erst ab 35 %, 15 % Rand). Für den Haufen: Foto oder „Anhalten“.
+
+### Markierungen auffälliger (10.12.2026 abends)
+
+Jan: Die Markierungen hat er im Haufen zum Teil nicht wahrgenommen. Im Handyformat nachgestellt (Kistenfoto …200924468):
+gelbe Eckwinkel gehen zwischen gelben und orangen Teilen unter, ein Namensschild lag unter dem Nachbarrahmen („ogen 1×2“),
+das Schild am unteren Bildrand fehlte ganz.
+- Foto: Bei Treffern wird der Rest des Bildes grau und dunkel (Canvas-Filter, sonst 50 % Abdunkeln), die Treffer bleiben farbig.
+- Rahmen: zusätzlich ein durchgehender gelber Rahmen mit dunklem Rand, stärker pulsierender Schein, größere Nummer.
+- Namensschilder: tragen die Nummer ihres Rahmens, werden zuletzt gezeichnet, suchen unter, über, rechts, links vom Rahmen
+  einen freien Platz (frei von anderen Rahmen und Schildern) und bleiben im Bild.
+- Live-Bild: Sind Teile markiert, wird das Video ringsum sanft abgedunkelt (ein- und ausgeblendet, damit es nicht flackert).
+  Nur im Ablauftest geprüft (keine Fehler), nicht als Bild.

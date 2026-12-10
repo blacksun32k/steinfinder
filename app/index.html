@@ -545,23 +545,29 @@ function render(t = performance.now()) {
   if (!img) return;
   sizeCanvas();
   const v = view(), k = cv.width / v.w, u = cv.width / 400;
-  ctx.drawImage(img, v.x, v.y, v.w, v.h, 0, 0, cv.width, cv.height);
-  if (hits.length) { ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fillRect(0, 0, cv.width, cv.height); }
+  // with hits the rest of the picture turns grey and dark, so the hits (in full colour) stand out in a colourful pile
+  if (hits.length && CANVAS_FILTER) ctx.filter = 'grayscale(.8) brightness(.6)';
+  ctx.drawImage(img, v.x, v.y, v.w, v.h, 0, 0, cv.width, cv.height); ctx.filter = 'none';
+  if (hits.length) { ctx.fillStyle = CANVAS_FILTER ? 'rgba(0,0,0,.15)' : 'rgba(0,0,0,.5)'; ctx.fillRect(0, 0, cv.width, cv.height); }
   const pulse = reduce ? 0.5 : (Math.sin(t / 260) + 1) / 2;
-  tagBoxes = [];
+  const pad = 5 * u, fr = b => [(b.x - v.x) * k - pad, (b.y - v.y) * k - pad, b.w * k + 2 * pad, b.h * k + 2 * pad];
+  startTags(hits.map(fr));
   hits.forEach((b, i) => {
-    const pad = 5 * u, x = (b.x - v.x) * k - pad, y = (b.y - v.y) * k - pad, w = b.w * k + 2 * pad, h = b.h * k + 2 * pad;
+    const [x, y, w, h] = fr(b);
     ctx.save(); rr(x, y, w, h, 6 * u); ctx.clip();
     ctx.drawImage(img, b.x - pad / k, b.y - pad / k, w / k, h / k, x, y, w, h); ctx.restore();
     marker(ctx, x, y, w, h, i + 1, u, pulse, 1, tagOf(b), picOf(b.c));
   });
+  flushTags();
   if (hits.length && !reduce && !document.hidden) raf = requestAnimationFrame(render);
 }
-// yellow target brackets with a pulsing halo and a numbered badge
+// yellow frame with corner brackets, a pulsing halo and a numbered badge
 let tagBoxes = [];
+const CANVAS_FILTER = 'filter' in CanvasRenderingContext2D.prototype;
 function marker(g, x, y, w, h, label, u, pulse, alpha = 1, tag = '', pic = null) {
   g.save(); g.globalAlpha = alpha;
-  if (!reduce) { const q = 4 * u + pulse * 8 * u; g.strokeStyle = `rgba(255,212,59,${0.55 * (1 - pulse)})`; g.lineWidth = 3 * u; g.beginPath(); g.roundRect(x - q, y - q, w + 2 * q, h + 2 * q, 9 * u); g.stroke(); }
+  if (!reduce) { const q = 4 * u + pulse * 10 * u; g.strokeStyle = `rgba(255,212,59,${0.8 * (1 - pulse)})`; g.lineWidth = 4 * u; g.beginPath(); g.roundRect(x - q, y - q, w + 2 * q, h + 2 * q, 9 * u); g.stroke(); }
+  for (const [lw, col] of [[4.5 * u, 'rgba(0,0,0,.55)'], [2 * u, '#FFD43B']]) { g.lineWidth = lw; g.strokeStyle = col; g.beginPath(); g.roundRect(x, y, w, h, 5 * u); g.stroke(); }
   const c = Math.min(w, h) * 0.32;
   g.lineCap = 'round';
   for (const [lw, col] of [[7 * u, 'rgba(0,0,0,.6)'], [3.5 * u, '#FFD43B']]) {
@@ -571,21 +577,38 @@ function marker(g, x, y, w, h, label, u, pulse, alpha = 1, tag = '', pic = null)
     g.moveTo(x + w, y + h - c); g.lineTo(x + w, y + h); g.lineTo(x + w - c, y + h);
     g.moveTo(x + c, y + h); g.lineTo(x, y + h); g.lineTo(x, y + h - c); g.stroke();
   }
-  const r = 10 * u, bx = x + 2 * u, by = y + 2 * u;
+  const r = 12 * u, bx = x + 2 * u, by = y + 2 * u;
   g.fillStyle = '#FFD43B'; g.strokeStyle = 'rgba(0,0,0,.6)'; g.lineWidth = 2 * u;
   g.beginPath(); g.arc(bx, by, r, 0, 7); g.fill(); g.stroke();
-  g.fillStyle = '#1b1b1b'; g.font = `800 ${12 * u}px Rubik, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.fillStyle = '#1b1b1b'; g.font = `800 ${14 * u}px Rubik, system-ui, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillText(label, bx, by + 0.5 * u);
   if (tag) { // part name under the brackets (set mode)
     g.font = `600 ${10 * u}px Rubik, system-ui, sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle';
-    const ps = pic ? 30 * u : 0, th = pic ? 34 * u : 15 * u, tw = g.measureText(tag).width + 8 * u + (pic ? ps + 4 * u : 0), tx = Math.max(0, Math.min(x, g.canvas.width - tw)); let ty = y + h + 3 * u;
-    for (let n = 0; n < 4 && tagBoxes.some(b => tx < b[0] + b[2] && tx + tw > b[0] && ty < b[1] + b[3] && ty + th > b[1]); n++) ty += th + 2 * u;
+    if (typeof label === 'number') tag = label + '  ' + tag; // the number ties the name to its frame wherever the name ends up
+    const ps = pic ? 30 * u : 0, th = pic ? 34 * u : 15 * u, tw = g.measureText(tag).width + 8 * u + (pic ? ps + 4 * u : 0), W = g.canvas.width, H = g.canvas.height;
+    const fit = (px, py) => [Math.max(0, Math.min(px, W - tw)), Math.max(0, Math.min(py, H - th))];
+    const free = ([px, py]) => !tagBoxes.some(b => px < b[0] + b[2] && px + tw > b[0] && py < b[1] + b[3] && py + th > b[1]);
+    // first free place next to the frame: below, above, right, left; otherwise below, moved on step by step
+    let [tx, ty] = [fit(x, y + h + 3 * u), fit(x, y - th - 3 * u), fit(x + w + 3 * u, y), fit(x - tw - 3 * u, y)].find(free) || fit(x, y + h + 3 * u);
+    for (let n = 0; n < 6 && !free([tx, ty]); n++) ty = Math.min(H - th, ty + th + 2 * u);
     tagBoxes.push([tx, ty, tw, th]);
+    tagQ.push({ g, tx, ty, tw, th, ps, pic, tag, u, alpha }); // drawn last (flushTags), so no frame covers a name
+  }
+  g.restore();
+}
+let tagQ = [];
+// tagBoxes starts with all frames of the picture, so a name tag also keeps clear of the other frames
+const startTags = frames => { tagBoxes = frames.map(f => f.slice()); tagQ = []; };
+function flushTags() {
+  for (const { g, tx, ty, tw, th, ps, pic, tag, u, alpha } of tagQ) {
+    g.save(); g.globalAlpha = alpha;
+    g.font = `600 ${10 * u}px Rubik, system-ui, sans-serif`; g.textAlign = 'left'; g.textBaseline = 'middle';
     g.fillStyle = 'rgba(0,0,0,.72)'; g.beginPath(); g.roundRect(tx, ty, tw, th, 5 * u); g.fill();
     if (pic) { g.fillStyle = '#eceef0'; g.beginPath(); g.roundRect(tx + 2 * u, ty + 2 * u, ps, ps, 4 * u); g.fill(); g.drawImage(pic, tx + 2 * u, ty + 2 * u, ps, ps); }
     g.fillStyle = '#FFD43B'; g.fillText(tag, tx + 4 * u + (pic ? ps + 4 * u : 0), ty + th / 2 + 0.5 * u);
+    g.restore();
   }
-  g.restore();
+  tagQ = [];
 }
 
 // ---------- live camera ----------
@@ -665,13 +688,23 @@ function drawLive(t = performance.now()) {
     if (live.count) { drawCount(t, w, h, k, u, pulse, pad); live.raf = requestAnimationFrame(drawLive); return; }
     bgLive(t);
     const vis = shown(t);
-    tagBoxes = [];
+    // darken around the marked parts; eased in and out so the picture does not flicker when hits come and go
+    live.dim = (live.dim || 0) + ((vis.length ? 0.45 : 0) - (live.dim || 0)) * 0.12;
+    if (live.dim > 0.01) {
+      octx.fillStyle = `rgba(0,0,0,${live.dim.toFixed(3)})`; octx.fillRect(0, 0, w, h);
+      octx.globalCompositeOperation = 'destination-out';
+      for (const tr of vis) { const ahead = Math.min(t - tr.last, LIVE.AHEAD); octx.beginPath(); octx.roundRect((tr.x + tr.vx * ahead) * k - pad, (tr.y + tr.vy * ahead) * k - pad, tr.w * k + 2 * pad, tr.h * k + 2 * pad, 5 * u); octx.fill(); }
+      octx.globalCompositeOperation = 'source-over';
+    }
+    const fr = tr => { const ahead = Math.min(t - tr.last, LIVE.AHEAD); return [(tr.x + tr.vx * ahead) * k - pad, (tr.y + tr.vy * ahead) * k - pad, tr.w * k + 2 * pad, tr.h * k + 2 * pad]; };
+    startTags(vis.map(fr));
     for (const tr of vis) {
       if (!tr.id) tr.id = ++live.nextId;
       const age = t - tr.last, alpha = age < 250 ? 1 : Math.max(0.25, 1 - (age - 250) / (LIVE.KEEP_MS - 250));
       const ahead = Math.min(age, LIVE.AHEAD), x = tr.x + tr.vx * ahead, y = tr.y + tr.vy * ahead;
       marker(octx, x * k - pad, y * k - pad, tr.w * k + 2 * pad, tr.h * k + 2 * pad, tr.id, u, pulse, alpha, tagOf({ c: vc(tr) }), picOf(vc(tr)));
     }
+    flushTags();
     $('num').textContent = vis.length;
     $('numtxt').textContent = hitWord(vis.length, true);
   }
@@ -790,8 +823,8 @@ function drawCount(t, w, h, k, u, pulse, pad) {
   if (tr) {
     const st = curSet(), p = st.parts[tr.c], done = isDone(tr.c);
     const x = tr.x * k - pad, y = tr.y * k - pad, bw = tr.w * k + 2 * pad, bh = tr.h * k + 2 * pad;
-    tagBoxes = [];
-    marker(octx, x, y, bw, bh, '+', u, pulse, 1, p ? p[5] : '', picOf(tr.c));
+    startTags([]);
+    marker(octx, x, y, bw, bh, '+', u, pulse, 1, p ? p[5] : '', picOf(tr.c)); flushTags();
     const f = c.armed ? Math.min(1, (t - c.since) / COUNT.HOLD_MS) : 1;
     octx.fillStyle = 'rgba(0,0,0,.6)'; octx.fillRect(x, y - 10 * u, bw, 6 * u);
     octx.fillStyle = done ? '#FFD43B' : '#2f9e44'; octx.fillRect(x, y - 10 * u, bw * f, 6 * u);
