@@ -190,18 +190,22 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red)}
       <label class="sw" for="bgchk"><input type="checkbox" id="bgchk" checked> Mit Brickognize prüfen</label>
       <small>Die App schickt Ausschnitte der Kandidaten an brickognize.com und markiert nur, was dort als Teil aus dem Set erkannt wird (Foto, Live-Bild und Zählen). Viel weniger Fehlalarme, braucht aber Internet; im Live-Bild erscheinen Rahmen dadurch etwa eine Sekunde später.</small>
     </div>
+    <div class="setonly">
+      <label class="sw" for="newmod"><input type="checkbox" id="newmod"> Neues Modell testen</label>
+      <small>Zusätzlich mit deinen echten Fotos und Live-Bildern trainiert (11.12.2026). Schlägt viel weniger falsche Stellen vor; ob es alles findet, was das bisherige findet, zeigt erst der Einsatz. Zum Vergleichen an- und ausschalten, das Protokoll merkt sich, welches Modell lief.</small>
+    </div>
     <div>
       <label class="sw" for="logchk"><input type="checkbox" id="logchk"> Protokoll für die Fehlersuche</label>
-      <small>Merkt sich, was die App gesehen und was Brickognize geantwortet hat: Fotos verkleinert, Ausschnitte der Kandidaten, im Live-Bild und beim Zählen alle 4 Sekunden ein kleines Bild. Bleibt auf diesem Gerät, bis du es teilst (z. B. in OneDrive).</small>
+      <small>Merkt sich, was die App gesehen und was Brickognize geantwortet hat: Fotos, Ausschnitte der Kandidaten, im Live-Bild und beim Zählen alle 2 Sekunden ein Bild. Bleibt auf diesem Gerät, bis du es teilst (z. B. in OneDrive).</small>
       <div class="logrow"><button class="btn" id="logshare" type="button">Protokoll teilen</button><button class="btn" id="logclear" type="button">Löschen</button><span id="logn"></span></div>
     </div>
   </div>
 
   <div class="fine">
     <p><b>Tipps:</b> Teile in einer Schicht ausbreiten, gutes Licht, von schräg oben filmen oder fotografieren, nicht zu weit weg. Im Live-Bild die Kamera langsam bewegen. „Anhalten“ hält das Bild fest und sucht darin gründlich.</p>
-    <p>Set-Modus: Teileliste aus dem BrickLink-Katalog, 3D-Formen der Teile aus der LDraw-Bibliothek (CC BY 4.0). Das Set-Modell kennt die Teile bisher nur aus computergerenderten Bildern und schlägt im echten Haufen viele falsche Teile vor; die Prüfung mit Brickognize (brickognize.com) sortiert sie aus.</p>
+    <p>Set-Modus: Teileliste aus dem BrickLink-Katalog, 3D-Formen der Teile aus der LDraw-Bibliothek (CC BY 4.0). Das Set-Modell kennt die Teile bisher nur aus computergerenderten Bildern und schlägt im echten Haufen viele falsche Teile vor; die Prüfung mit Brickognize (brickognize.com) sortiert sie aus. Das neue Modell zum Testen hat zusätzlich aus echten Fotos gelernt: deinen eigenen und Einzelteil-Fotos der TU Danzig („LEGO bricks for training classification network“, CC BY 4.0).</p>
     <p>Die Erkennung läuft auf deinem Gerät. Ausnahme: Ist im Set-Modus „Mit Brickognize prüfen“ an, gehen bei Fotos, im Live-Bild und beim Zählen Ausschnitte der gefundenen Teile (nicht das ganze Foto) an brickognize.com, einen kostenlosen Dienst für private Nutzung, der Lego-Teile erkennt. Das Modell wurde bisher nur mit computergenerierten 3D-Bildern trainiert. Bei echten Fotos kann es Steine übersehen oder ähnliche Teile markieren, etwa rote 2×4-Platten.</p>
-    <p>Stand der App: 11.12.2026 (schärferes Bild beim Antippen, mehr Bilder im Protokoll).</p>
+    <p>Stand der App: 11.12.2026 (schärferes Bild beim Antippen, mehr Bilder im Protokoll, neues Modell zum Testen in den Einstellungen).</p>
   </div>
   <div class="pk" id="pk" role="dialog" aria-modal="true" aria-labelledby="pkt" hidden>
     <div class="pkbox">
@@ -366,10 +370,13 @@ async function detect(src, sx, sy, sw, sh) {
   runQ = job.catch(() => {});
   const res = await job;
   const o = res[session.outputNames[0]], N = o.dims[2], nc = o.dims[1] - 4, a = o.data, out = [];
-  const st = curSet(), chk = st && $('colchk').checked;
+  const st = curSet(), chk = st && $('colchk').checked, g = session.gamma || 1;
   for (let k = 0; k < N; k++) {
     let c = 0, s = a[4 * N + k];
     for (let j = 1; j < nc; j++) { const v = a[(4 + j) * N + k]; if (v > s) { s = v; c = j; } }
+    // a model trained with real pictures scores more cautiously; its file says how to bring the scores onto the scale
+    // the thresholds of this app were set for (s^gamma, below 0.02 dropped)
+    if (g !== 1) { if (s < 0.02) continue; s = Math.pow(s, g); }
     if (s < MIN) continue;
     const w = a[2 * N + k], h = a[3 * N + k];
     if (chk && !colourOk(d, a[k], a[N + k], w, h, st.parts[c][3])) continue;
@@ -437,7 +444,7 @@ function logPic(src, x, y, w, h, max, q = 0.7) { // small JPEG as data URL
   c.getContext('2d').drawImage(src, x, y, w, h, 0, 0, c.width, c.height);
   return c.toDataURL('image/jpeg', q);
 }
-const logSettings = () => ({ set: mode, thr: +$('thr').value, deep: $('deep').checked, col: $('colchk').checked, bg: $('bgchk').checked, backend });
+const logSettings = () => ({ set: mode, thr: +$('thr').value, deep: $('deep').checked, col: $('colchk').checked, bg: $('bgchk').checked, backend, model: session && session.source });
 async function logExport() {
   try {
     const db = await logOpen(), all = await logReq(db.transaction('e').objectStore('e').getAll());
@@ -1193,9 +1200,13 @@ function renderParts() {
   $('pcount').textContent = `(${got} von ${tot} Teilen)`;
 }
 $('preset').addEventListener('click', () => { found = {}; saveFound(); renderParts(); if (!live) update(); });
+// "Neues Modell testen": the set model retrained with Jan's real pictures, side by side with the old one
+const MODEL_NEW = 'model_71780_neu.json';
+const useNew = m => m === '71780' && $('newmod').checked;
 async function getSession(m) {
-  if (sessions[m]) return sessions[m];
-  const pack = JSON.parse(new TextDecoder().decode(await fetchBuf(MODES[m].file, 'Modell laden', 0.5, 0.95)));
+  const key = useNew(m) ? m + '_neu' : m;
+  if (sessions[key]) return sessions[key];
+  const pack = JSON.parse(new TextDecoder().decode(await fetchBuf(useNew(m) ? MODEL_NEW : MODES[m].file, 'Modell laden', 0.5, 0.95)));
   const bin = atob(pack.data), model = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) model[i] = bin.charCodeAt(i);
   busy(true, 'Modell starten …', 0.97);
@@ -1205,10 +1216,11 @@ async function getSession(m) {
     catch (err) { console.warn('WebGPU failed, using WASM', err); gpuFailed = true; }
   }
   if (!sess) { sess = await ort.InferenceSession.create(model, { executionProviders: ['wasm'], graphOptimizationLevel: 'all' }); backend = 'WASM'; }
-  return (sessions[m] = sess);
+  sess.gamma = pack.gamma || 1; sess.source = pack.source || '';
+  return (sessions[key] = sess);
 }
-async function setMode(m, first = false) {
-  if (!first && (busyNow || m === mode)) return;
+async function setMode(m, first = false, reload = false) {
+  if (!first && (busyNow || (m === mode && !reload))) return;
   const wasLive = !!live; if (wasLive) stopLive();
   mode = m; try { localStorage.setItem('sf_mode', m); } catch (e) {}
   $('m_red').setAttribute('aria-pressed', m === 'red'); $('m_71780').setAttribute('aria-pressed', m === '71780');
@@ -1224,6 +1236,13 @@ async function setMode(m, first = false) {
   if (wasLive) startLive(); else if (img && !first) analyse(img);
 }
 $('m_red').addEventListener('click', () => setMode('red'));
+try { if (localStorage.getItem('sf_newmod') === '1') $('newmod').checked = true; } catch (e) {}
+$('newmod').addEventListener('change', async () => {
+  if (busyNow) { $('newmod').checked = !$('newmod').checked; toast('Erst die Suche abwarten'); return; }
+  try { localStorage.setItem('sf_newmod', $('newmod').checked ? '1' : '0'); } catch (e) {}
+  if (mode === '71780') await setMode('71780', false, true);
+  if (logOn()) logAdd({ type: 'start', what: 'modell gewechselt', ver: LOG.VER, ...logSettings() });
+});
 $('m_71780').addEventListener('click', () => setMode('71780'));
 for (const id of ['cam', 'pick']) $(id).addEventListener('change', async e => {
   const f = e.target.files && e.target.files[0]; e.target.value = '';

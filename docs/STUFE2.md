@@ -430,3 +430,93 @@ das Schild am unteren Bildrand fehlte ganz.
   `gen/partpic.cjs … <teile>` (neu: Teileauswahl, Farbe Gelb, 4085d mit der LDraw-Form 4085c); das Rad fehlt in LDraw und ist
   gezeichnet. Auf Jans 21 Fotos ändert das nichts an den Treffern (gleiche Ergebnisse).
 - Getestet im Handyformat (Foto, Trefferliste, freie Stelle, Live, Zählen; Protokoll, Brickognize-Ausfälle): keine Fehler.
+
+### Jans Einsatz mit der Prüfkarte (10.12.2026, 22:59–23:08) und Änderungen in der Nacht
+
+**Protokolle** `steinfinder-protokoll-20261210-2303.txt` und `-2308.txt` (überlappen, zusammengeführt in
+`work/protokoll_2308/merged.json`): App-Stand `10.12.2026-2`, nur Live-Bild, 9 Minuten.
+- **12 Urteile auf der Prüfkarte, alle „Richtig“**, alle im Bild nachgesehen und plausibel: Klinge 2×, Platte 2×4 4×,
+  Katana 2×, Bogen 1×2, Lenkrad, Halter, Technikstein. „Falsch“ wurde nie gewählt: was markiert war, stimmte.
+- 550 automatische Brickognize-Anfragen im Live-Bild (140 unsicher), häufigste Antworten: Platte 2×4 (Set), Keilplatte 4859
+  (nicht Set, das Modell meint 43719), Platten 2×3/2×2 (nicht Set). Die Keilplatte hat Jan selbst kurz für das Set-Teil
+  gehalten; die Formen 43719 und 4859 unterscheiden sich nur in der Länge (gerendert verglichen), Brickognize lag richtig.
+- 16 angetippte freie Stellen: 6 davon verwackelt (das Antippen bewegt das Handy). Bei einer gehaltenen Platte war das
+  abgefragte Quadrat (20 % der Bildbreite) kleiner als das Teil; Brickognize sah nur einen Teil und sagte 2×3 bzw. 2×2.
+  Erst ein scharfes, ganzes Bild ergab 3020.
+
+**Änderungen (Commit 7a224c2, lokal):**
+- Antippen im Live-Bild und beim Zählen: die App nimmt das schärfste von 4 Bildern kurz nach dem Tippen (Laplace-Varianz der
+  Stelle). Ein Schärfe-Grenzwert allein taugt nicht: ein dünnes Katana in der Hand war „unscharf“ (6) und wurde trotzdem erkannt.
+- Freie Stelle: Quadrat 30 % statt 20 %; ragt das von Brickognize gefundene Teil aus dem Ausschnitt, wird mit größerem Ausschnitt
+  um das Teil nochmal gefragt.
+- Ist Brickognizes zweite oder dritte Vermutung ein Set-Teil (in den Protokollen 17 von 608 Antworten), zeigt die Prüfkarte
+  nach dem Antippen dieses Teil mit dem Hinweis „Brickognize ist unsicher“; Jan entscheidet.
+- Zählen: dasselbe Teil innerhalb von 4 s wird nicht doppelt gezählt (Antippen direkt nach dem automatischen Zählen).
+- Protokoll: Bild alle 2 s mit 960 px (statt 4 s, 640 px), Brickognize-Ausschnitte 320 px, Fotos 2048 px, bis 3000 Einträge.
+  Etwa 3 MB pro Minute Live-Bild. `tools/logview.py` zeigt jetzt auch die Urteile mit Bild.
+
+### Nachtraining mit echten Bildern (Nacht 10./11.12.2026)
+
+Bisher lernte das Modell nur aus Renderbildern (`work/data_set2`, 12 000 Bilder). Jetzt kommen Jans echte Bilder dazu.
+
+**Echte Bilder mit Brickognize-Urteil** (`tools/protokoll2train.py`):
+- Quellen: Live- und Zählbilder aus den Protokollen (2224, 2303/2308) und die Fotos aus `real`, `real1`, `real2`, `real3`
+  (dazu 61 Fotos neu durch die App mit Brickognize geprüft: `work/multicrop/more_cands.json`, `more2_cands.json`).
+  `real4` (21 Fotos) bleibt draußen, daran wird verglichen.
+- Was Brickognize als Set-Teil bestätigt hat, wird beschriftet. Was es abgelehnt hat („nicht im Set“), bleibt als
+  Hintergrund im Bild: genau dort hat sich das Modell bisher geirrt. Kandidaten ohne klares Urteil werden mit einer
+  einheitlichen Farbe übermalt, damit sie weder als Teil noch als Hintergrund gelernt werden. Bilder, die zu mehr als 40 %
+  übermalt wären, fallen weg.
+- Schwachstelle: Set-Teile, die das Modell gar nicht vorgeschlagen hat, sind unbeschriftet und gelten damit als
+  Hintergrund. Variante B übermalt deshalb zusätzlich alle sicheren Vermutungen des alten Modells (≥ 0,3) ohne Urteil.
+- Ergebnis A: 612 Bilder (mit Ausschnitten wie in der App), 255 bestätigte Teile (Klinge 38, Stufenkeil 12, Platte 2×4 11 …),
+  1921 abgelehnte Stellen. Variante B: 474 Bilder.
+
+**Eingeklebte echte Teilfotos** (`tools/copypaste.py`, Empfehlung aus der Recherche oben):
+- 16 der 28 Set-Formen gibt es als echte Fotos der TU Danzig (einzeln vor hellem Grund). Das Teil wird gegen die
+  Hintergrundfarbe ausgeschnitten (Otsu, größte Fläche, Löcher gefüllt), zerfranste oder randberührende Ausschnitte fallen weg
+  (je Form bis 60 Ausschnitte, 62462 nur 19). Weiße Teile auf weißem Grund lassen sich so nicht ausschneiden.
+- Eingeklebt in Jans Bilder (dieselben wie oben), gedreht, mit weichem Rand, Schatten, angepasster Helligkeit und Rauschen,
+  bei Live-Bildern etwas unscharf. Die Größe kommt aus bestätigten Teilen im Bild (Noppenmaß), sonst aus der typischen Größe
+  der abgelehnten Kandidaten (etwa 2–3 Noppen). Nicht auf übermalte Flächen oder leeren Tisch.
+- 1836 Bilder (A) bzw. 1422 (B), je Form 90–170 eingeklebte Teile.
+
+**Training** (`tools/train.py` kann jetzt `--extra DIR:N` und `--fraction`): Start vom App-Modell set2a, 40 % der
+Renderbilder, echte Bilder 3-fach, eingeklebte 1-fach, 30 Durchläufe. set3a = Variante A, set3b = Variante B.
+
+**Ergebnisse an den 21 zurückgehaltenen Fotos (`work/real4`, App mit Brickognize, `tools/compare_cands.py`):**
+
+| Modell | Set-Teile bestätigt | Brickognize-Anfragen | abgelehnte Stellen vorgeschlagen (offline, ab 0,05) |
+|---|---|---|---|
+| set2a (bisher) | 10 | 189 | 145 von 145 |
+| set3a, Rohwerte | 8 | 15 | 31 |
+| set3a, Werte angepasst (γ 0,463) | 9 | 47 | – |
+| set3b, Werte angepasst (γ 0,602) | **10** | **85** | 81 |
+| set3c (wie B, 3 Minuten Live-Bilder zurückgehalten, γ 0,602) | – | – | 111 von 177, nur 7 Teile offline |
+| set3d (alle Renderbilder statt 40 %, echte 2-fach, γ 0,602) | 9 (1 neues, 2 verloren) | 111 | 109 von 177 |
+
+- Die nachtrainierten Modelle sind vorsichtiger: Ihre Werte liegen insgesamt niedriger, deshalb fanden sie mit den Schwellen
+  der App (z. B. Brickognize ab 0,25) weniger. Die Reihenfolge stimmt aber: bei gleicher Trefferzahl schlagen sie viel weniger
+  falsche Stellen vor. Neu in der App: Das Modell-JSON kann `gamma` enthalten, die App rechnet dann `s^gamma` (unter 0,02
+  verworfen), damit alle Schwellen der App gleich bleiben. Ohne `gamma` ändert sich nichts.
+- γ ist so gewählt, dass die Schwelle, an der das neue Modell offline so viele bestätigte Teile findet wie set2a (0,05 bzw. 0,1),
+  auf 0,25 abgebildet wird.
+- set3a verlor einen roten Bogen 2×2, den set2a fand: In den Trainingsbildern liegen Set-Teile ohne Beschriftung (nie vorgeschlagen
+  oder nie geprüft) und wurden als Hintergrund gelernt. set3b übermalt die sicheren Vermutungen des alten Modells ohne Urteil und
+  behält alle 10 Teile.
+- Die Vergleichsmenge ist klein (10 bestätigte Teile). Sicher ist der Rückgang der Fehlvorschläge; ob das neue Modell Teile
+  findet, die set2a nie vorgeschlagen hat, zeigt erst der Einsatz.
+
+**Weitere Läufe und Entscheidung (11.12.2026, nachts):**
+- Zwischen zwei Läufen mit fast gleichen Daten schwankt das Ergebnis deutlich (set3b 10 Teile, set3c offline nur 7).
+  Bei 10 bestätigten Teilen in der Vergleichsmenge ist ein Teil mehr oder weniger Zufall; sicher und in allen Läufen gleich
+  ist nur: die nachtrainierten Modelle schlagen 40–60 % weniger falsche Stellen vor.
+- Schwäche aller nachtrainierten Modelle: ein nah gehaltener roter Stufenkeil (Bild füllend) bekommt viel niedrigere Werte
+  (set2a 0,9; set3b 0,12–0,35; set3d 0,15–0,24). Mit γ liegt er in der App noch über der Brickognize-Schwelle.
+- Live-Vergleich an den zurückgehaltenen Minuten 22:05–22:07 UTC (`tools/live_eval.py`, 18 Bilder, 3 bestätigte Teile,
+  27 abgelehnte Stellen): set2a schlägt ab 0,25 14 abgelehnte Stellen vor, set3c 5, set3d 2; gefunden wird je 1 der 3 Teile
+  (die Rahmen der Live-Spuren hinken dem Bild hinterher). Sehr kleine Menge.
+- **Entscheidung:** set3b kommt als zweites Modell in die App (`app/model_71780_neu.json`, mit `gamma` 0,602), das bisherige
+  set2a bleibt Standard. Einstellung „Neues Modell testen“ schaltet um (bleibt gespeichert, Protokoll vermerkt `model`).
+  So zeigt Jans Einsatz am echten Haufen, ob das neue Modell besser ist; erst dann wird es Standard.
+- Geprüft: Umschalten, Foto mit beiden Modellen, Neuladen, Live-Bild, Protokoll, Prüfkarte, keine Fehler.
