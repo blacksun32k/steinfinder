@@ -86,7 +86,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red)}
 .plist li.done .nm{opacity:.55;text-decoration:line-through}
 .prow{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
 .prow .btn{min-height:44px;font-size:15px}
-.setonly{display:none}body.setmode .setonly{display:block}
+.setonly{display:none}body.setmode .setonly{display:block}.setonly[hidden]{display:none!important}
 .cntonly{display:none!important}body.setmode .cntonly{display:inline-flex!important}
 .livebar .btn[aria-pressed=true]{background:#2f9e44;color:#fff}
 .toast{position:absolute;left:50%;top:48px;transform:translateX(-50%);display:none;align-items:center;gap:12px;max-width:calc(100% - 20px);background:rgba(0,0,0,.82);color:#fff;border-radius:14px;padding:8px 8px 8px 14px;font:600 16px Rubik,system-ui,sans-serif;line-height:1.3}
@@ -134,6 +134,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red)}
   <div class="modes" role="group" aria-label="Was suchst du?">
     <button class="btn" type="button" id="m_red" aria-pressed="true">Roter 2×4</button>
     <button class="btn" type="button" id="m_71780" aria-pressed="false">Set 71780 · Kais Ninja-Rennwagen</button>
+    <button class="btn" type="button" id="m_41375" aria-pressed="false">Set 41375 · Heartlake City Pier (Test)</button>
   </div>
   <div class="tray">
     <div class="stage" id="stage">
@@ -184,13 +185,13 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red)}
     </div>
     <div class="setonly">
       <label class="sw" for="colchk"><input type="checkbox" id="colchk" checked> Farbe prüfen</label>
-      <small>Zeigt nur Teile in der Farbe aus der Anleitung. Bei schlechtem Licht ausschalten, wenn passende Teile fehlen.</small>
+      <small>Bei 41375 prüft Brickognize die Set-Farben. Die lokale Farbprüfung gilt für 71780. Bei schlechtem Licht ausschalten, wenn passende Teile fehlen.</small>
     </div>
     <div class="setonly">
       <label class="sw" for="bgchk"><input type="checkbox" id="bgchk" checked> Mit Brickognize prüfen</label>
-      <small>Die App schickt Ausschnitte der Kandidaten an brickognize.com und markiert nur, was dort als Teil aus dem Set erkannt wird (Foto, Live-Bild und Zählen). Viel weniger Fehlalarme, braucht aber Internet; im Live-Bild erscheinen Rahmen dadurch etwa eine Sekunde später.</small>
+      <small>Die App schickt Ausschnitte der Kandidaten an brickognize.com und markiert nur, was dort als Teil aus dem Set erkannt wird (Foto, Live-Bild und Zählen). Viel weniger Fehlalarme, braucht aber Internet; pro Sekunde startet höchstens eine Anfrage. Die Prüfung vieler Teile kann länger dauern.</small>
     </div>
-    <div class="setonly">
+    <div class="setonly" id="newmodbox">
       <label class="sw" for="newmod"><input type="checkbox" id="newmod"> Neues Modell testen</label>
       <small>Zusätzlich mit deinen echten Fotos und Live-Bildern trainiert (11.12.2026). Schlägt viel weniger falsche Stellen vor; ob es alles findet, was das bisherige findet, zeigt erst der Einsatz. Zum Vergleichen an- und ausschalten, das Protokoll merkt sich, welches Modell lief.</small>
     </div>
@@ -203,9 +204,9 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red)}
 
   <div class="fine">
     <p><b>Tipps:</b> Teile in einer Schicht ausbreiten, gutes Licht, von schräg oben filmen oder fotografieren, nicht zu weit weg. Im Live-Bild die Kamera langsam bewegen. „Anhalten“ hält das Bild fest und sucht darin gründlich.</p>
-    <p>Set-Modus: Teileliste aus dem BrickLink-Katalog, 3D-Formen der Teile aus der LDraw-Bibliothek (CC BY 4.0). Das Set-Modell kennt die Teile bisher nur aus computergerenderten Bildern und schlägt im echten Haufen viele falsche Teile vor; die Prüfung mit Brickognize (brickognize.com) sortiert sie aus. Das neue Modell zum Testen hat zusätzlich aus echten Fotos gelernt: deinen eigenen und Einzelteil-Fotos der TU Danzig („LEGO bricks for training classification network“, CC BY 4.0).</p>
-    <p>Die Erkennung läuft auf deinem Gerät. Ausnahme: Ist im Set-Modus „Mit Brickognize prüfen“ an, gehen bei Fotos, im Live-Bild und beim Zählen Ausschnitte der gefundenen Teile (nicht das ganze Foto) an brickognize.com, einen kostenlosen Dienst für private Nutzung, der Lego-Teile erkennt. Das Modell wurde bisher nur mit computergenerierten 3D-Bildern trainiert. Bei echten Fotos kann es Steine übersehen oder ähnliche Teile markieren, etwa rote 2×4-Platten.</p>
-    <p>Stand der App: 11.12.2026 (schärferes Bild beim Antippen, mehr Bilder im Protokoll, neues Modell zum Testen in den Einstellungen).</p>
+    <p>Teilelisten aus dem BrickLink-Katalog, 3D-Formen aus LDraw (CC BY 4.0). Das Testmodell für 71780 nutzt zusätzlich eigene Fotos und Einzelteil-Fotos der TU Danzig („LEGO bricks for training classification network“, CC BY 4.0).</p>
+    <p>Die Erkennung läuft lokal. Bei eingeschalteter Prüfung sendet die App im Set-Modus Bildausschnitte an brickognize.com. Bei 41375 prüft nur dieser Dienst die Set-Farben.</p>
+    <p>Stand der App: 12.12.2026. Set 41375 nutzt Renderbilder und 15 echte Fotos. Bei vier Testfotos stimmten 24 von 55 lokalen Vorschlägen mit der Referenz überein (gründliche Suche, 35 %). Bitte Form und Farbe vergleichen.</p>
   </div>
   <div class="pk" id="pk" role="dialog" aria-modal="true" aria-labelledby="pkt" hidden>
     <div class="pkbox">
@@ -277,10 +278,273 @@ const SET71780 = { no: '71780', title: 'Set 71780', sub: 'Kais Ninja-Rennwagen E
   ['32556', 'Technic-Pin 3L', 'Beige', 'tan', 2, 'Pin 3L'],
   ['4519', 'Technic-Achse 3L', 'Hellgrau', 'grey', 1, 'Achse 3L'],
 ] };
-const MODES = { red: { file: 'model.json' }, '71780': { file: 'model_71780.json', set: SET71780 } };
-let mode = localStorage.getItem('sf_mode') === '71780' ? '71780' : 'red';
+// Set 41375 (11.12.2026, Jan: "Wir haben gerade das Set 41375"): one row per part shape, all colours of it together; the colour
+// field is the list of BrickLink colours (colour checks accept any of them). The model learned from renders of all 252 shapes and
+// from 15 of Jan's 19 photos of the whole set, labelled by Brickognize (docs/SET41375.md).
+const SET41375 = { no: '41375', title: 'Set 41375', sub: 'Heartlake City Amusement Pier', cls: 252, pics: 'parts/41375/', parts: [
+// 254 Teilearten aus dem BrickLink-Inventar 41375-1, 252 davon Klassen des Set-Modells (tools/make_set.py)
+  ["48002a", "Mast 2×2×20 mit Löchern und Achsloch", "Schwarz", ["Black"], 1, "Mast 2×2×20"],
+  ["91405", "Platte 16×16", "Mittelazur 2, Beige 1", ["Medium Azure", "Tan"], 3, "Platte 16×16"],
+  ["34738", "Achterbahn-Schiene Rampe Small, 3 Bricks Elevation", "Mittelazur", ["Medium Azure"], 2, "Achterbahn-Schiene …"],
+  ["3027", "Platte 6×16", "Beige", ["Tan"], 1, "Platte 6×16"],
+  ["50451", "Technic-Achse 16L", "Schwarz", ["Black"], 1, "Technic-Achse 16L"],
+  ["32278", "Technic-Lochbalken 1×15", "Gelb", ["Yellow"], 1, "Technic-Lochbalken …"],
+  ["25061", "Achterbahn-Schiene Kurve, 90 degrees", "Mittelazur", ["Medium Azure"], 4, "Achterbahn-Schiene …"],
+  ["41239", "Technic-Lochbalken 1×13", "Dunkelazur 1, Hellgrau 1", ["Dark Azure", "Light Bluish Gray"], 2, "Technic-Lochbalken …"],
+  ["3029", "Platte 4×12", "Mittelazur 2, Dunkelbeige 1", ["Medium Azure", "Dark Tan"], 3, "Platte 4×12"],
+  ["6112", "Stein 1×12", "Rotbraun", ["Reddish Brown"], 4, "Stein 1×12"],
+  ["47398", "Keilplatte 12×3 Right", "Rotbraun", ["Reddish Brown"], 1, "Keilplatte 12×3"],
+  ["3028", "Platte 6×12", "Beige", ["Tan"], 1, "Platte 6×12"],
+  ["99784", "Stange 12L mit 1×2 Plate End und 1×1 Round Plate End", "Transparent", ["Trans-Clear"], 1, "Stange 12L"],
+  ["3708", "Technic-Achse 12L", "Schwarz", ["Black"], 1, "Technic-Achse 12L"],
+  ["24121", "Zahnstange 11×11 gebogen", "Gelb", ["Yellow"], 4, "Zahnstange 11×11"],
+  ["89523", "Platte 10×10 Octagonal mit Loch", "Hellgrau", ["Light Bluish Gray"], 1, "Platte 10×10"],
+  ["3006", "Stein 2×10", "Rotbraun", ["Reddish Brown"], 2, "Stein 2×10"],
+  ["3832", "Platte 2×10", "Beige", ["Tan"], 1, "Platte 2×10"],
+  ["3033", "Platte 6×10", "Beige", ["Tan"], 1, "Platte 6×10"],
+  ["60485", "Technic-Achse 9L", "Hellgrau", ["Light Bluish Gray"], 1, "Technic-Achse 9L"],
+  ["40490", "Technic-Lochbalken 1×9", "Dunkelazur", ["Dark Azure"], 1, "Technic-Lochbalken …"],
+  ["96874", "Stein und Axle Separator", "Dunkeltürkis", ["Dark Turquoise"], 1, "Stein und"],
+  ["3034", "Platte 2×8", "Schwarz 2, Dunkellila 2", ["Black", "Dark Purple"], 4, "Platte 2×8"],
+  ["6177", "Runde Fliese 8×8 mit 4 Studs in Center", "Schwarz", ["Black"], 1, "Runde Fliese 8×8"],
+  ["3961", "Schüssel 8×8 umgedreht Solid Studs", "Hellorange", ["Bright Light Orange"], 1, "Schüssel 8×8"],
+  ["3460", "Platte 1×8", "Hellorange 5, Rotbraun 1", ["Bright Light Orange", "Reddish Brown"], 6, "Platte 1×8"],
+  ["22888", "Halbrunde Platte 4×8", "Dunkelpink 1, Mittelazur 1, Beige 1", ["Dark Pink", "Medium Azure", "Tan"], 3, "Halbrunde Platte 4×8"],
+  ["47543", "Halbkegel 8×4×6", "Dunkellila", ["Dark Purple"], 2, "Halbkegel 8×4×6"],
+  ["26022", "Achterbahn-Schiene gerade 8L", "Mittelazur", ["Medium Azure"], 2, "Achterbahn-Schiene …"],
+  ["16577", "Bogenstein 1×8×2 Raised", "Rotbraun 2, Beige 2, Weiß 2", ["Reddish Brown", "Tan", "White"], 6, "Bogenstein 1×8×2"],
+  ["30504", "Keilplatte 8×8 Cut Ecke", "Rotbraun", ["Reddish Brown"], 1, "Keilplatte 8×8"],
+  ["3035", "Platte 4×8", "Beige", ["Tan"], 2, "Platte 4×8"],
+  ["3036", "Platte 6×8", "Beige", ["Tan"], 2, "Platte 6×8"],
+  ["41539", "Platte 8×8", "Beige", ["Tan"], 1, "Platte 8×8"],
+  ["3008", "Stein 1×8", "Weiß", ["White"], 1, "Stein 1×8"],
+  ["60596", "Türrahmen 1×4×6 mit 2 Löchern on oben und unten", "Rotbraun", ["Reddish Brown"], 2, "Türrahmen 1×4×6"],
+  ["43888", "Säule 1×1×6 Solid Pillar", "Rotbraun", ["Reddish Brown"], 6, "Säule 1×1×6"],
+  ["26021", "Achterbahnwagen", "Mittelazur", ["Medium Azure"], 1, "Achterbahnwagen"],
+  ["64390", "Tür 1×4×6 Round oben mit Window und Keyhole", "Dunkelbraun", ["Dark Brown"], 1, "Tür 1×4×6"],
+  ["60621", "Tür 1×4×6 Barred mit Stud Handle", "Hellgrau", ["Light Bluish Gray"], 1, "Tür 1×4×6"],
+  ["57895", "Fensterscheibe 1×4×6", "Transparent-Neonorange", ["Trans-Neon Orange"], 1, "Fensterscheibe 1×4×6"],
+  ["13392/13392pb01", "Dolphin, Mini Doll Style, Jumping", "Hellblau", ["Bright Light Blue"], 1, "Dolphin, Mini"],
+  ["85941", "Halbzylinder 2×4×5 mit 1×2 Cutout", "Dunkellila", ["Dark Purple"], 4, "Halbzylinder 2×4×5"],
+  ["2454", "Stein 1×2×5", "Rotbraun", ["Reddish Brown"], 1, "Stein 1×2×5"],
+  ["2453b", "Stein 1×1×5 Solid Stud", "Weiß", ["White"], 1, "Stein 1×1×5"],
+  ["63965", "Stange 6L mit Stop Ring", "Schwarz", ["Black"], 1, "Stange 6L"],
+  ["3666", "Platte 1×6", "Dunkellila 3, Weiß 3, Schwarz 2, Hellgrau 1, Lavendel 1", ["Dark Purple", "White", "Black", "Light Bluish Gray", "Medium Lavender"], 10, "Platte 1×6"],
+  ["18980", "Runde Eckplatte 2×6 doppelt", "Schwarz", ["Black"], 2, "Runde Eckplatte 2×6"],
+  ["6180", "Fliese 4×6 mit Studs on Edges", "Schwarz", ["Black"], 1, "Fliese 4×6"],
+  ["15254", "Bogenstein 1×6×2 Medium Thick oben", "Hellorange", ["Bright Light Orange"], 1, "Bogenstein 1×6×2"],
+  ["3009", "Stein 1×6", "Rotbraun 4, Hellorange 2", ["Reddish Brown", "Bright Light Orange"], 6, "Stein 1×6"],
+  ["3032", "Platte 4×6", "Mittelazur 4, Weiß 4, Beige 2", ["Medium Azure", "White", "Tan"], 10, "Platte 4×6"],
+  ["6106", "Keilplatte 6×6 Cut Ecke", "Mittelazur 4, Beige 4", ["Medium Azure", "Tan"], 8, "Keilplatte 6×6"],
+  ["6636", "Fliese 1×6", "Nougat 2, Rotbraun 1, Weiß 1", ["Medium Nougat", "Reddish Brown", "White"], 4, "Fliese 1×6"],
+  ["3795", "Platte 2×6", "Rotbraun 3, Beige 1, Weiß 1", ["Reddish Brown", "Tan", "White"], 5, "Platte 2×6"],
+  ["6003", "Runde Eckplatte 6×6", "Beige", ["Tan"], 4, "Runde Eckplatte 6×6"],
+  ["2456", "Stein 2×6", "Weiß", ["White"], 1, "Stein 2×6"],
+  ["44126", "Bogen 6×2", "Weiß", ["White"], 1, "Bogen 6×2"],
+  ["3894", "Technic-Stein 1×6 mit Löchern", "Weiß", ["White"], 1, "Technic-Stein 1×6"],
+  ["10884", "Pflanze  Leaves 6×5 Swordleaf mit Open O Clip Thick", "Limette", ["Lime"], 3, "Pflanze  Leaves 6×5"],
+  ["95354", "Anchor mit 3 offener Noppes", "Schwarz", ["Black"], 1, "Anchor mit 3"],
+  ["4738a", "Treasure Chest unten mit Slots in Back", "Nougat", ["Medium Nougat"], 1, "Treasure Chest"],
+  ["4790b", "Ship's Wheel mit Slots in Pin", "Rotbraun", ["Reddish Brown"], 1, "Ship's Wheel"],
+  ["92691", "Bone, Long", "Weiß", ["White"], 2, "Bone, Long"],
+  ["32316", "Technic-Lochbalken 1×5", "Weiß", ["White"], 3, "Technic-Lochbalken …"],
+  ["3957a", "Antenna 4H Round oben", "Transparent", ["Trans-Clear"], 1, "Antenna 4H"],
+  ["49577", "Pflanze  Thallus / Seaweed / Coral", "Dunkeltürkis", ["Dark Turquoise"], 2, "Pflanze Thallus"],
+  ["18970", "Clam / Scallop Shell mit 4 Studs", "Weiß", ["White"], 3, "Clam / Scallop Shel…"],
+  ["3710", "Platte 1×4", "Weiß 9, Dunkellila 4, Hellorange 3, Rotbraun 3, Dunkelpink 2, Lavendel 1", ["White", "Dark Purple", "Bright Light Orange", "Reddish Brown", "Dark Pink", "Medium Lavender"], 22, "Platte 1×4"],
+  ["3020", "Platte 2×4", "Beige 3, Dunkelpink 2, Dunkellila 2, Hellorange 1, Mittelazur 1", ["Tan", "Dark Pink", "Dark Purple", "Bright Light Orange", "Medium Azure"], 9, "Platte 2×4"],
+  ["60474", "Rundplatte 4×4 mit Loch", "Hellorange 8, Lavendel 8, Dunkelpink 7", ["Bright Light Orange", "Medium Lavender", "Dark Pink"], 23, "Rundplatte 4×4"],
+  ["2431", "Fliese 1×4", "Hellorange 8, Mittelazur 3, Beige 3, Rotbraun 1", ["Bright Light Orange", "Medium Azure", "Tan", "Reddish Brown"], 15, "Fliese 1×4"],
+  ["47753", "Keil 4×4 Triple gebogen No Studs", "Hellorange", ["Bright Light Orange"], 8, "Keil 4×4"],
+  ["6222", "Rundstein 4×4 mit 4 Side Pinlochs und Center Achsloch", "Dunkelgrau 1, Hellgrau 1", ["Dark Bluish Gray", "Light Bluish Gray"], 2, "Rundstein 4×4"],
+  ["3010", "Stein 1×4", "Lavendel 8, Rotbraun 5, Weiß 4, Dunkelpink 1", ["Medium Lavender", "Reddish Brown", "White", "Dark Pink"], 18, "Stein 1×4"],
+  ["87079", "Fliese 2×4", "Dunkellila 2, Dunkelpink 1, Lavendel 1, Weiß 1", ["Dark Purple", "Dark Pink", "Medium Lavender", "White"], 5, "Fliese 2×4"],
+  ["48092", "Runder Eckstein 4×4 Macaroni mit 3 Studs", "Dunkellila 2, Nougat 2", ["Dark Purple", "Medium Nougat"], 4, "Runder Eckstein 4×4"],
+  ["6187", "Stange 1×4×2", "Hellgrau", ["Light Bluish Gray"], 4, "Stange 1×4×2"],
+  ["15332", "Zaun 1×4×2 Spindled mit 4 Studs", "Hellgrau", ["Light Bluish Gray"], 6, "Zaun 1×4×2"],
+  ["3001", "Stein 2×4", "Limette 6, Weiß 1", ["Lime", "White"], 7, "Stein 2×4"],
+  ["30137", "Stein 1×4 mit Log Profile", "Nougat", ["Medium Nougat"], 7, "Stein 1×4"],
+  ["4739a", "Treasure Chest Lid gebogen mit Thick Hinge", "Nougat", ["Medium Nougat"], 1, "Treasure Chest"],
+  ["30414", "Stein 1×4 mit seitlichen Noppen", "Rot", ["Red"], 1, "Stein 1×4"],
+  ["72454", "Schräge umgedreht 45 4×4 doppelt mit 2 Löchern", "Rotbraun", ["Reddish Brown"], 1, "Schräge umgedreht 45"],
+  ["13349", "Keil 4×4 Triple umgedreht mit Connections between 4 Studs", "Rotbraun", ["Reddish Brown"], 1, "Keil 4×4"],
+  ["60594", "Fenster 1×4×3 No Shutter Tabs", "Rotbraun 2, Weiß 1", ["Reddish Brown", "White"], 3, "Fenster 1×4×3"],
+  ["3659", "Bogenstein 1×4", "Beige", ["Tan"], 1, "Bogenstein 1×4"],
+  ["3031", "Platte 4×4", "Beige", ["Tan"], 1, "Platte 4×4"],
+  ["35394", "Schüssel 4×4 umgedreht mit offener Noppe", "Transparent", ["Trans-Clear"], 1, "Schüssel 4×4"],
+  ["11833", "Rundplatte 4×4 mit 2×2 Round Open Center", "Transparent", ["Trans-Clear"], 1, "Rundplatte 4×4"],
+  ["87081", "Rundstein 4×4 mit Loch", "Weiß", ["White"], 3, "Rundstein 4×4"],
+  ["93273", "Bogen 4×1×⅔ doppelt", "Weiß", ["White"], 1, "Bogen 4×1×⅔"],
+  ["3701", "Technic-Stein 1×4 mit Löchern", "Weiß", ["White"], 1, "Technic-Stein 1×4"],
+  ["64799", "Platte 4×4 mit 2×2 Open Center", "Gelb", ["Yellow"], 1, "Platte 4×4"],
+  ["43892", "Elephant Tail / Trunk mit Bar End", "Dunkelpink", ["Dark Pink"], 4, "Elephant Tail"],
+  ["32140", "Technic-Winkelbalken L-Shape 2×4", "Rot", ["Red"], 1, "Technic-Winkelbalke…"],
+  ["48183", "Keilplatte 3×4 mit Stud Notches", "Rotbraun", ["Reddish Brown"], 1, "Keilplatte 3×4"],
+  ["2530", "Sword, Cutlass", "Dunkelgrau", ["Dark Bluish Gray"], 2, "Sword, Cutlass"],
+  ["14716", "Stein 1×1×3", "Weiß 2, Rotbraun 1", ["White", "Reddish Brown"], 3, "Stein 1×1×3"],
+  ["30145", "Stein 2×2×3", "Rotbraun", ["Reddish Brown"], 2, "Stein 2×2×3"],
+  ["2449", "Schräge umgedreht 75 2×1×3", "Rotbraun", ["Reddish Brown"], 6, "Schräge umgedreht 75"],
+  ["22886", "Stein 1×2×3", "Weiß", ["White"], 1, "Stein 1×2×3"],
+  ["60583b", "Stein 1×1×3 mit 2 Clips", "Weiß", ["White"], 1, "Stein 1×1×3"],
+  ["4460b", "Schräge 75 2×1×3 Hollow Stud", "Weiß", ["White"], 2, "Schräge 75"],
+  ["24869", "Achterbahnrad", "Dunkelgrau", ["Dark Bluish Gray"], 2, "Achterbahnrad"],
+  ["60603", "Fensterscheibe 1×4×3 Opening", "Transparent-Hellblau", ["Trans-Light Blue"], 1, "Fensterscheibe 1×4×3"],
+  ["59233", "Wave Angular doppelt mit Bar Handle", "Transparent-Pink", ["Trans-Dark Pink"], 4, "Wave Angular"],
+  ["60607", "Fenstergitter 1×2×3 Lattice mit Thick Ecke Tabs", "Perlgold", ["Pearl Gold"], 4, "Fenstergitter 1×2×3"],
+  ["64648", "Fish", "Silber", ["Flat Silver"], 1, "Fish"],
+  ["32016", "Technic-Verbinder Angled #3 157.5 degrees", "Rotbraun", ["Reddish Brown"], 3, "Technic-Verbinder A…"],
+  ["2566", "Stange 1.2L mit oben Stud und 4 Bar Arms Up", "Schwarz", ["Black"], 1, "Stange 1.2L"],
+  ["50950", "Bogen 3×1", "Hellorange 2, Weiß 2", ["Bright Light Orange", "White"], 4, "Bogen 3×1"],
+  ["30169", "Scorpion", "Dunkelblau", ["Dark Blue"], 1, "Scorpion"],
+  ["54930c01", "Electric, Light Brick 2×3×1⅓ mit Trans-Red oben", "Dunkelgrau", ["Dark Bluish Gray"], 1, "Electric, Light Bri…"],
+  ["63864", "Fliese 1×3", "Hellgrau", ["Light Bluish Gray"], 2, "Fliese 1×3"],
+  ["3623", "Platte 1×3", "Rot 2, Beige 1", ["Red", "Tan"], 3, "Platte 1×3"],
+  ["87994", "Stange 3L", "Rotbraun", ["Reddish Brown"], 2, "Stange 3L"],
+  ["3622", "Stein 1×3", "Beige 6, Rotbraun 2", ["Tan", "Reddish Brown"], 8, "Stein 1×3"],
+  ["3021", "Platte 2×3", "Rotbraun", ["Reddish Brown"], 1, "Platte 2×3"],
+  ["4287", "Schräge umgedreht 33 3×1", "Rotbraun", ["Reddish Brown"], 1, "Schräge umgedreht 33"],
+  ["2450", "Keilplatte 3×3 Cut Ecke", "Beige", ["Tan"], 1, "Keilplatte 3×3"],
+  ["33243", "Bogen 3×1×2 mit Hollow Stud", "Weiß", ["White"], 4, "Bogen 3×1×2"],
+  ["6215", "Bogen 3×2 mit 4 Studs", "Weiß", ["White"], 2, "Bogen 3×2"],
+  ["24316", "Technic-Achse 3L mit Stop", "Rotbraun", ["Reddish Brown"], 3, "Technic-Achse 3L"],
+  ["4519", "Technic-Achse 3L", "Hellgrau", ["Light Bluish Gray"], 1, "Technic-Achse 3L"],
+  ["33121", "Crab", "Hellorange", ["Bright Light Orange"], 3, "Crab"],
+  ["30103", "Bat", "Schwarz", ["Black"], 1, "Bat"],
+  ["44302", "Scharnierplatte 1×2 Locking mit 2 Fingers on End", "Hellgrau", ["Light Bluish Gray"], 1, "Scharnierplatte 1×2"],
+  ["57585", "Technic-Achsverbinder Hub mit 3 Axles", "Hellgrau", ["Light Bluish Gray"], 2, "Technic-Achsverbind…"],
+  ["2335", "Flag 2×2 Square mit Flat Edge", "Weiß", ["White"], 1, "Flag 2×2"],
+  ["63868", "Platte 1×2 mit Clip on End", "Weiß", ["White"], 2, "Platte 1×2"],
+  ["30046", "Fenstergitter 1×2×2 ⅔ Lattice Diamond mit Rounded oben", "Perlgold", ["Pearl Gold"], 1, "Fenstergitter 1×2×2"],
+  ["98382/98382pb001", "Teddy Bear", "Nougat", ["Medium Nougat"], 1, "Teddy Bear"],
+  ["3245c", "Stein 1×2×2 mit Inside Stud Holder", "Schwarz 1, Weiß 1", ["Black", "White"], 2, "Stein 1×2×2"],
+  ["3678b", "Schräge 65 2×2×2 mit unten Tube", "Rotbraun 4, Hellgrau 2", ["Reddish Brown", "Light Bluish Gray"], 6, "Schräge 65"],
+  ["61780", "Box 2×2×2 oben Opening", "Rotbraun", ["Reddish Brown"], 1, "Box 2×2×2"],
+  ["95228", "Bottle", "Transparent-Grün", ["Trans-Green"], 1, "Bottle"],
+  ["30340", "Flotation Ring", "Weiß", ["White"], 1, "Flotation Ring"],
+  ["29111", "Spider mit Elongated Abdomen", "Schwarz", ["Black"], 1, "Spider mit"],
+  ["37776", "Lantern", "Schwarz", ["Black"], 1, "Lantern"],
+  ["90202", "Technic-Pinverbinder Round mit 4 Clips", "Schwarz", ["Black"], 1, "Technic-Pinverbinde…"],
+  ["3831", "Scharnierstein 1×4 Swivel Base", "Nougat 1, Weiß 1", ["Medium Nougat", "White"], 2, "Scharnierstein 1×4"],
+  ["3830", "Scharnierstein 1×4 Swivel oben", "Nougat 1, Weiß 1", ["Medium Nougat", "White"], 2, "Scharnierstein 1×4"],
+  ["33172", "Carrot / Club", "Orange", ["Orange"], 5, "Carrot /"],
+  ["30222", "Ice Pop", "Transparent-Neongrün", ["Trans-Neon Green"], 1, "Ice Pop"],
+  ["98369", "Cleaver", "Silber", ["Flat Silver"], 1, "Cleaver"],
+  ["22885", "Stein 1×2×1 ⅔ mit seitlichen Noppen", "Dunkelpink 2, Beige 2", ["Dark Pink", "Tan"], 4, "Stein 1×2×1"],
+  ["44728", "Winkel 1×2 2×2", "Hellgrau", ["Light Bluish Gray"], 1, "Winkel 1×2"],
+  ["64644", "Telescope", "Perlgold", ["Pearl Gold"], 2, "Telescope"],
+  ["32952", "Stein 1×1×1 ⅔ mit seitlichen Noppen", "Weiß", ["White"], 1, "Stein 1×1×1"],
+  ["30089b", "Camera Handheld Style mit Extended Bar Handle", "Limette", ["Lime"], 1, "Camera Handheld"],
+  ["2562", "Gun, Flintlock Pistol", "Perl-Dunkelgrau", ["Pearl Dark Gray"], 1, "Gun, Flintlock"],
+  ["4740", "Schüssel 2×2 umgedreht", "Schwarz", ["Black"], 1, "Schüssel 2×2"],
+  ["64567", "Lightsaber Hilt gerade", "Schwarz", ["Black"], 1, "Lightsaber Hilt"],
+  ["2780", "Technic-Pin mit kurz Reibung", "Schwarz", ["Black"], 31, "Technic-Pin mit"],
+  ["3004", "Stein 1×2", "Lavendel 15, Rotbraun 13, Hellorange 7, Dunkelpink 6, Weiß 6, Dunkeltürkis 3, Nougat 2", ["Medium Lavender", "Reddish Brown", "Bright Light Orange", "Dark Pink", "White", "Dark Turquoise", "Medium Nougat"], 52, "Stein 1×2"],
+  ["93095", "Paneel 1×2×1 mit Rounded Eckes und Center Divider", "Hellorange", ["Bright Light Orange"], 4, "Paneel 1×2×1"],
+  ["3023", "Platte 1×2", "Hellorange 9, Dunkellila 6, Mittelazur 6, Weiß 6, Lavendel 4, Dunkelpink 3, Rotbraun 2, Hellgrau 1, Nougat 1", ["Bright Light Orange", "Dark Purple", "Medium Azure", "White", "Medium Lavender", "Dark Pink", "Reddish Brown", "Light Bluish Gray", "Medium Nougat"], 38, "Platte 1×2"],
+  ["3022", "Platte 2×2", "Hellorange 4, Weiß 3, Hellgrau 2, Beige 2", ["Bright Light Orange", "White", "Light Bluish Gray", "Tan"], 11, "Platte 2×2"],
+  ["49668", "Platte 1×1 mit Tooth Horizontal", "Hellorange", ["Bright Light Orange"], 1, "Platte 1×1"],
+  ["15573", "Platte 1×2 mit 1 Stud", "Hellorange 3, Dunkellila 1, Rotbraun 1", ["Bright Light Orange", "Dark Purple", "Reddish Brown"], 5, "Platte 1×2"],
+  ["87580", "Platte 2×2 mit 1 Stud in Center", "Hellorange", ["Bright Light Orange"], 2, "Platte 2×2"],
+  ["85984", "Schräge 30 1×2×⅔", "Dunkeltürkis 3, Hellorange 1, Dunkelpink 1, Dunkellila 1, Hellgrau 1", ["Dark Turquoise", "Bright Light Orange", "Dark Pink", "Dark Purple", "Light Bluish Gray"], 7, "Schräge 30"],
+  ["3069/3069px7/3069pb0279/3069pb0584", "Fliese 1×2", "Dunkelpink 6, Lavendel 5, Grün 2, Mittelazur 2, Rotbraun 2, Beige 2, Weiß 2, Hellorange 1", ["Dark Pink", "Medium Lavender", "Green", "Medium Azure", "Reddish Brown", "Tan", "White", "Bright Light Orange"], 22, "Fliese 1×2"],
+  ["3068/3068pb1045", "Fliese 2×2", "Mittelazur 8, Weiß 6, Hellorange 5, Dunkelpink 3", ["Medium Azure", "White", "Bright Light Orange", "Dark Pink"], 22, "Fliese 2×2"],
+  ["90258", "Stein 2×2 mit Channels und Achsloch", "Dunkelgrau", ["Dark Bluish Gray"], 3, "Stein 2×2"],
+  ["4623b", "Platte 1×2 mit Bar Arm Up", "Dunkelgrau", ["Dark Bluish Gray"], 4, "Platte 1×2"],
+  ["6091", "Bogen 2×1×1⅓ mit Recessed Stud", "Dunkelpink 13, Weiß 5, Mittelazur 4, Nougat 2", ["Dark Pink", "White", "Medium Azure", "Medium Nougat"], 24, "Bogen 2×1×1⅓"],
+  ["11477", "Bogen 2×1×⅔", "Dunkelpink 2, Hellgrau 2", ["Dark Pink", "Light Bluish Gray"], 4, "Bogen 2×1×⅔"],
+  ["4032", "Rundplatte 2×2 mit Achsloch", "Dunkellila 1, Mittelazur 1, Beige 1", ["Dark Purple", "Medium Azure", "Tan"], 3, "Rundplatte 2×2"],
+  ["14769/14769pb0004", "Runde Fliese 2×2 mit unten Stud Holder", "Dunkellila 9, Weiß 2", ["Dark Purple", "White"], 11, "Runde Fliese 2×2"],
+  ["18674", "Runde Fliese 2×2 mit offener Noppe", "Dunkellila 8, Weiß 5, Rotbraun 1", ["Dark Purple", "White", "Reddish Brown"], 14, "Runde Fliese 2×2"],
+  ["2476", "Platte 2×2 mit Pin on unten", "Dunkelbeige", ["Dark Tan"], 1, "Platte 2×2"],
+  ["32803", "Bogen umgedreht 2×2×⅔", "Dunkeltürkis", ["Dark Turquoise"], 6, "Bogen umgedreht 2×2…"],
+  ["3003", "Stein 2×2", "Rotbraun 6, Hellgrau 2, Nougat 2, Beige 2", ["Reddish Brown", "Light Bluish Gray", "Medium Nougat", "Tan"], 12, "Stein 2×2"],
+  ["3937", "Scharnierstein 1×2 Base", "Hellgrau", ["Light Bluish Gray"], 1, "Scharnierstein 1×2"],
+  ["6134", "Scharnierstein 2×2 oben Plate", "Hellgrau", ["Light Bluish Gray"], 1, "Scharnierstein 2×2"],
+  ["30383", "Scharnierplatte 1×2 Locking mit 1 Finger on oben", "Hellgrau", ["Light Bluish Gray"], 1, "Scharnierplatte 1×2"],
+  ["32028", "Platte 1×2 mit Door Rail", "Hellgrau", ["Light Bluish Gray"], 1, "Platte 1×2"],
+  ["3040", "Schräge 45 2×1", "Hellgrau 10, Rotbraun 1", ["Light Bluish Gray", "Reddish Brown"], 11, "Schräge 45"],
+  ["3039", "Schräge 45 2×2", "Hellgrau", ["Light Bluish Gray"], 2, "Schräge 45"],
+  ["15068", "Bogen 2×2×⅔", "Hellgrau 1, Lavendel 1", ["Light Bluish Gray", "Medium Lavender"], 2, "Bogen 2×2×⅔"],
+  ["6538c", "Technic-Achsverbinder 2L", "Hellgrau 15, Rotbraun 2", ["Light Bluish Gray", "Reddish Brown"], 17, "Technic-Achsverbind…"],
+  ["3673", "Technic-Pin ohne Reibung", "Hellgrau", ["Light Bluish Gray"], 1, "Technic-Pin ohne"],
+  ["4865b", "Paneel 1×2×1 mit Rounded Eckes", "Mittelazur", ["Medium Azure"], 2, "Paneel 1×2×1"],
+  ["23969", "Paneel 1×2×1 mit Rounded Eckes und 2 Sides", "Mittelazur", ["Medium Azure"], 2, "Paneel 1×2×1"],
+  ["27925", "Runde Eckfliese 2×2 Macaroni", "Lavendel", ["Medium Lavender"], 2, "Runde Eckfliese 2×2"],
+  ["30136", "Stein 1×2 mit Log Profile", "Nougat", ["Medium Nougat"], 8, "Stein 1×2"],
+  ["3700", "Technic-Stein 1×2 mit Loch", "Weiß 2, Nougat 1", ["White", "Medium Nougat"], 3, "Technic-Stein 1×2"],
+  ["2343", "Goblet", "Perlgold", ["Pearl Gold"], 1, "Goblet"],
+  ["99780", "Winkel 1×2 1×2 umgedreht", "Weiß 14, Rot 2", ["White", "Red"], 16, "Winkel 1×2"],
+  ["92947", "Rundstein 2×2 mit Achsloch und Grille / Fluted Profile", "Rot", ["Red"], 1, "Rundstein 2×2"],
+  ["15535", "Runde Fliese 2×2 mit Loch", "Rot", ["Red"], 2, "Runde Fliese 2×2"],
+  ["3680", "Drehteller 2×2 Plate, Base", "Rot 2, Weiß 2", ["Red", "White"], 4, "Drehteller 2×2"],
+  ["30237b", "Stein 1×2 mit Open O Clip Thick", "Rotbraun", ["Reddish Brown"], 1, "Stein 1×2"],
+  ["3941", "Rundstein 2×2 mit Achsloch", "Rotbraun", ["Reddish Brown"], 5, "Rundstein 2×2"],
+  ["3665", "Schräge umgedreht 45 2×1", "Rotbraun", ["Reddish Brown"], 1, "Schräge umgedreht 45"],
+  ["62462", "Technic-Pinverbinder Round 2L mit Slot", "Weiß 2, Rotbraun 1", ["White", "Reddish Brown"], 3, "Technic-Pinverbinde…"],
+  ["3660", "Schräge umgedreht 45 2×2 mit Flat unten Pin", "Beige", ["Tan"], 2, "Schräge umgedreht 45"],
+  ["2460", "Fliese 2×2 mit Pin", "Beige 2, Weiß 2", ["Tan", "White"], 4, "Fliese 2×2"],
+  ["99207", "Winkel 1×2 2×2 umgedreht", "Weiß", ["White"], 5, "Winkel 1×2"],
+  ["2357", "Stein 2×2 Ecke", "Weiß", ["White"], 4, "Stein 2×2"],
+  ["2458", "Stein 1×2 mit Pin", "Weiß", ["White"], 1, "Stein 1×2"],
+  ["11211", "Stein 1×2 mit Studs on 1 Side", "Weiß", ["White"], 2, "Stein 1×2"],
+  ["11458", "Platte 1×2 mit Pinloch on oben", "Weiß", ["White"], 2, "Platte 1×2"],
+  ["10247", "Platte 2×2 mit Pinloch Full Cross Support Underneath", "Weiß", ["White"], 17, "Platte 2×2"],
+  ["35480", "Rundplatte 1×2 mit offener Noppes", "Weiß", ["White"], 12, "Rundplatte 1×2"],
+  ["32064", "Technic-Stein 1×2 mit Achsloch", "Weiß", ["White"], 3, "Technic-Stein 1×2"],
+  ["48336", "Platte 1×2 mit Bar Handle on Side Closed Ends", "Gelb", ["Yellow"], 1, "Platte 1×2"],
+  ["43093", "Technic-Achse 1L mit Pin mit Reibung", "Blau", ["Blue"], 5, "Technic-Achse 1L"],
+  ["3749", "Technic-Achse 1L mit Pin ohne Reibung", "Beige", ["Tan"], 1, "Technic-Achse 1L"],
+  ["37762", "Candle", "Weiß", ["White"], 2, "Candle"],
+  ["32062", "Technic-Achse 2L Notched", "Rot", ["Red"], 16, "Technic-Achse 2L"],
+  ["93160", "Bone, kurz", "Weiß", ["White"], 2, "Bone, kurz"],
+  ["6628a", "Technic-Pin mit Reibung und Tow Ball mit Round Pinloch", "Schwarz", ["Black"], 4, "Technic-Pin mit"],
+  ["43857", "Technic-Lochbalken 1×2", "Hellgrau", ["Light Bluish Gray"], 3, "Technic-Lochbalken …"],
+  ["93091", "Friends Accessories Handbag", "Magenta", ["Magenta"], 1, "Friends Accessories"],
+  ["11610", "Kegel 1×1 umgedreht mit Bar", "Beige", ["Tan"], 1, "Kegel 1×1"],
+  ["26047", "Rundplatte 1×1 mit Bar Handle", "Weiß 2, Hellgrau 1", ["White", "Light Bluish Gray"], 3, "Rundplatte 1×1"],
+  ["64647", "Plume Feather Triple Compact / Flame", "Transparent-Neonorange", ["Trans-Neon Orange"], 3, "Plume Feather"],
+  ["62520c01", "Kardangelenk 3L", "Hellgrau", ["Light Bluish Gray"], 3, "Kardangelenk 3L"],
+  ["3679", "Drehteller 2×2 Plate, oben", "Hellgrau", ["Light Bluish Gray"], 4, "Drehteller 2×2"],
+  ["61252", "Platte 1×1 mit Open O Clip", "Schwarz 8, Weiß 1", ["Black", "White"], 9, "Platte 1×1"],
+  ["98374", "Pot Small mit Handle Holders", "Perl-Dunkelgrau", ["Pearl Dark Gray"], 1, "Pot Small"],
+  ["4085d", "Platte 1×1 mit Open O Clip Thick", "Rotbraun", ["Reddish Brown"], 1, "Platte 1×1"],
+  ["11090", "Stangenhalter mit Clip", "Gelb", ["Yellow"], 2, "Stangenhalter mit"],
+  ["6266", "Leg Skeleton", "Weiß", ["White"], 4, "Leg Skeleton"],
+  ["6254", "Ice Cream Scoops", "Weiß", ["White"], 1, "Ice Cream"],
+  ["15745", "Edelstein 1×1 Herz Shaped", "Transparent-Pink", ["Trans-Dark Pink"], 1, "Edelstein 1×1"],
+  ["87087", "Stein 1×1 mit seitlicher Noppe", "Dunkelpink 4, Schwarz 1, Hellgrau 1, Rotbraun 1", ["Dark Pink", "Black", "Light Bluish Gray", "Reddish Brown"], 7, "Stein 1×1"],
+  ["3005/3005pb028", "Stein 1×1", "Lavendel 13, Weiß 13, Hellorange 8, Rotbraun 3", ["Medium Lavender", "White", "Bright Light Orange", "Reddish Brown"], 37, "Stein 1×1"],
+  ["3626", "Head", "Nougat", ["Medium Nougat"], 3, "Head"],
+  ["6541", "Technic-Stein 1×1 mit Loch", "Rot", ["Red"], 1, "Technic-Stein 1×1"],
+  ["3062", "Rundstein 1×1", "Rotbraun 6, Transparent-Gelb 2", ["Reddish Brown", "Trans-Yellow"], 8, "Rundstein 1×1"],
+  ["4589b", "Kegel 1×1 mit oben Groove", "Rotbraun", ["Reddish Brown"], 14, "Kegel 1×1"],
+  ["11609", "Rundplatte 1×1 mit Star und Small Pinloch", "Hellorange", ["Bright Light Orange"], 2, "Rundplatte 1×1"],
+  ["32474", "Technic-Kugelgelenk", "Rot", ["Red"], 2, "Technic-Kugelgelenk"],
+  ["4274", "Technic-Pin 1/2 ohne Reibung", "Blau", ["Blue"], 1, "Technic-Pin 1/2"],
+  ["39739", "Runde Fliese 1×1 Herz", "Dunkelpink", ["Dark Pink"], 9, "Runde Fliese 1×1"],
+  ["30153", "Edelstein 1×1 24 Facet", "Transparent-Hellgrün 1, Transparent-Hellblau 1", ["Trans-Bright Green", "Trans-Light Blue"], 2, "Edelstein 1×1"],
+  ["85861", "Rundplatte 1×1 mit offener Noppe", "Schwarz", ["Black"], 2, "Rundplatte 1×1"],
+  ["54200", "Schräge 30 1×1×⅔", "Hellorange 3, Rotbraun 2, Transparent-Grün 2, Transparent-Rot 2, Hellgrau 1", ["Bright Light Orange", "Reddish Brown", "Trans-Green", "Trans-Red", "Light Bluish Gray"], 10, "Schräge 30"],
+  ["3070/3070pb132", "Fliese 1×1", "Hellorange 3, Nougat 2, Lavendel 1, Transparent-Grün 1, Transparent-Rot 1, Gelb 1", ["Bright Light Orange", "Medium Nougat", "Medium Lavender", "Trans-Green", "Trans-Red", "Yellow"], 9, "Fliese 1×1"],
+  ["15470", "Rundplatte 1×1 mit Vertical Swirl / Twist", "Rosa", ["Bright Pink"], 3, "Rundplatte 1×1"],
+  ["3024", "Platte 1×1", "Weiß 8, Dunkellila 4, Rotbraun 3, Dunkelpink 2, Gelb 1", ["White", "Dark Purple", "Reddish Brown", "Dark Pink", "Yellow"], 18, "Platte 1×1"],
+  ["25269", "Runde Fliese 1×1 Viertel", "Dunkelpink 4, Lavendel 3", ["Dark Pink", "Medium Lavender"], 7, "Runde Fliese 1×1"],
+  ["98138/98138pb023/98138pb014/98138pb027", "Runde Fliese 1×1", "Rot 4, Nougat 2, Weiß 2, Silber 1, Hellgrau 1, Transparent 1", ["Red", "Medium Nougat", "White", "Flat Silver", "Light Bluish Gray", "Trans-Clear"], 11, "Runde Fliese 1×1"],
+  ["4073", "Rundplatte 1×1", "Transparent-Pink 23, Transparent-Hellblau 17, Transparent-Neongrün 17, Rotbraun 4, Beige 2, Hellgrau 1, Transparent-Neonorange 1", ["Trans-Dark Pink", "Trans-Light Blue", "Trans-Neon Green", "Reddish Brown", "Tan", "Light Bluish Gray", "Trans-Neon Orange"], 65, "Rundplatte 1×1"],
+  ["3713", "Technic-Buchse", "Hellgrau", ["Light Bluish Gray"], 3, "Technic-Buchse"],
+  ["15712", "Fliese 1×1 mit Open O Clip", "Rotbraun 2, Hellgrau 1", ["Reddish Brown", "Light Bluish Gray"], 3, "Fliese 1×1"],
+  ["20482", "Runde Fliese 1×1 mit Bar und Small Pinloch", "Transparent", ["Trans-Clear"], 1, "Runde Fliese 1×1"],
+  ["24866", "Rundplatte 1×1 mit Blütenrand", "Hellgrün 26, Dunkelpink 23, Hellorange 10", ["Bright Green", "Dark Pink", "Bright Light Orange"], 59, "Rundplatte 1×1"],
+  ["92338", "Chain 5 Links", "Silber", ["Flat Silver"], 1, "Chain 5"],
+  ["35074/35074pb03", "Bird, Mini Doll Style", "Mittelblau", ["Medium Blue"], 1, "Bird, Mini"],
+] };
+const thresholds = { red: 50, '71780': 50, '41375': 35 };
+const MODES = { red: { file: 'model.json' }, '71780': { file: 'model_71780.json', set: SET71780 }, '41375': { file: 'model_41375.json', set: SET41375 } };
+let mode = MODES[localStorage.getItem('sf_mode')] ? localStorage.getItem('sf_mode') : 'red';
 const sessions = {};
-let found = {}; try { found = JSON.parse(localStorage.getItem('sf_found_71780') || '{}'); } catch (e) { found = {}; }
+let found = {};
+function loadFound() { try { found = JSON.parse(localStorage.getItem('sf_found_' + mode) || '{}'); } catch (e) { found = {}; } }
+loadFound();
 const curSet = () => MODES[mode].set;
 const isDone = c => { const st = curSet(); return !!st && (found[c] || 0) >= st.parts[c][4]; };
 // the slider is the floor; a set (and single parts of it) can ask for more
@@ -288,7 +552,8 @@ const thrFor = (c, thr) => { const st = curSet(); return st ? Math.max(thr, st.p
 const tagOf = b => { const st = curSet(); return st ? st.parts[b.c][5] : ''; };
 // pictures of the set parts, rendered from the LDraw shapes in the set colour (gen/partpic.cjs -> app/parts/<no>.webp)
 const PICS = {};
-const picUrl = c => { const st = curSet(); return st && st.parts[c] ? 'parts/' + st.parts[c][0].replace('/', '-') + '.webp' : ''; };
+const picUrl = c => { const st = curSet(), p = st && st.parts[c]; if (!p) return '';
+  return st.pics ? (st.cls && c >= st.cls ? '' : st.pics + p[0].split('/')[0] + '.webp') : 'parts/' + p[0].replace('/', '-') + '.webp'; };
 function picOf(c) {
   const u = picUrl(c); if (!u) return null;
   let im = PICS[u]; if (!im) { im = PICS[u] = new Image(); im.src = u; }
@@ -312,7 +577,7 @@ const COLTEST = {
   gold: (h, s, v) => h >= 25 && h <= 60 && s > 0.25 && v > 0.25, yellow: (h, s, v) => h >= 40 && h <= 62 && s > 0.5 && v > 0.55,
 };
 function colourOk(d, cx, cy, w, h, key) {
-  if (key === 'trans') return true;
+  if (key === 'trans' || Array.isArray(key)) return true; // a shape in several colours: left to Brickognize
   const t = COLTEST[key], x0 = Math.max(0, Math.round(cx - w * 0.2)), x1 = Math.min(S - 1, Math.round(cx + w * 0.2));
   const y0 = Math.max(0, Math.round(cy - h * 0.2)), y1 = Math.min(S - 1, Math.round(cy + h * 0.2));
   const step = Math.max(1, Math.round(Math.sqrt((x1 - x0 + 1) * (y1 - y0 + 1) / 150)));
@@ -409,7 +674,7 @@ async function detectJobs(src, W, H, jobs, before) {
 // Keeps what the app saw and what Brickognize answered in IndexedDB on the device; "Protokoll teilen" hands it over as one
 // text file (JSON) via the share sheet, e.g. to OneDrive, so real sessions can be looked at on the PC (tools/logview.py).
 // Jan 10.12.2026: more material for training: a frame every 2 s at 960 px, crops at 320 px, photos at 2048 px
-const LOG = { MAX: 3000, SNAP_MS: 2000, VER: '11.12.2026' };
+const LOG = { MAX: 3000, SNAP_MS: 2000, VER: '12.12.2026' };
 let logDb = null, logN = 0;
 const logOn = () => $('logchk').checked;
 const rb = b => [b.x, b.y, b.w, b.h].map(v => Math.round(v));
@@ -462,7 +727,7 @@ async function logExport() {
 // ---------- Brickognize check (set mode, needs internet): crops of candidates go to api.brickognize.com ----------
 // test 9.12.2026 on 20 crops from Jan's photos: about 15-17 named right, and it confirmed exactly the 3 real set parts
 // MIN 0.25 (was 0.3): on 33 pile photos 2 more set parts for about 2 more crops per photo; 0.15-0.25 brought none (10.12.2026)
-const BG = { URL: 'https://api.brickognize.com/predict/parts/?top_k_items=3&predict_color=true&top_k_colors=2', MIN: 0.25, MAX: 40, PAR: 4, SIM: 0.5,
+const BG = { URL: 'https://api.brickognize.com/predict/parts/?top_k_items=3&predict_color=true&top_k_colors=2', MIN: 0.25, MAX: 40, PAR: 1, SIM: 0.5,
   M: 0.05 }; // M: margin around a photo candidate. Pile photos 10.12.2026: 12 instead of 7 set parts on 16 photos, 7 = 7 on 17 others;
               // per candidate 11 confirmed only with 5 %, 3 only with 15 %, no extra false hits seen (tools/multicrop.py, docs/STUFE2.md)
 const BL_COLS = { black: ['Black'], red: ['Red'], orange: ['Bright Light Orange', 'Orange', 'Medium Orange'], grey: ['Light Bluish Gray', 'Light Gray'],
@@ -474,12 +739,15 @@ const bgOn = () => !!curSet() && $('bgchk').checked;
 const baseId = id => String(id).toLowerCase().replace(/(pb|pr|px|ps|pat)\d+[a-z]?$/, ''); // prints and stickers count as the part
 function setPartOf(id) {
   const st = curSet(), b = baseId(id); if (!st) return -1;
-  return st.parts.findIndex(p => p[0].split('/').some(n => { const ids = [n, ...(ALT[n] || [])].map(x => x.toLowerCase()); return ids.includes(b) || ids.includes(b.replace(/[a-z]$/, '')); }));
+  return st.parts.findIndex(p => p[0].split('/').some(n => { const ids = [n, ...(ALT[n] || [])].map(x => x.toLowerCase()), b0 = b.replace(/[a-z]$/, '');
+    return ids.includes(b) || ids.includes(b0) || ids.some(x => x.replace(/[a-z]$/, '') === b0); })); // 6538c = 6538 = 6538b
 }
 function bgColourOk(cols, key) {
-  const want = BL_COLS[key]; if (!want || !cols || !cols.length) return true; // windscreen: any trans colour
+  const want = Array.isArray(key) ? key : BL_COLS[key]; if (!want || !cols || !cols.length) return true; // windscreen: any trans colour
   return cols.slice(0, 2).some(c => want.includes(c.name) && c.score >= 0.25);
 }
+// Share the start interval across photos, live tracking, taps and retries.
+let nextQueryAt = 0;
 async function bgQuery(src, b, mf = 0.15) {
   const W = src.videoWidth || src.width, H = src.videoHeight || src.height, m = Math.max(b.w, b.h) * mf;
   const sx = Math.max(0, b.x - m), sy = Math.max(0, b.y - m), sw = Math.min(W, b.x + b.w + m) - sx, sh = Math.min(H, b.y + b.h + m) - sy;
@@ -488,6 +756,10 @@ async function bgQuery(src, b, mf = 0.15) {
   c.getContext('2d').drawImage(src, sx, sy, sw, sh, 0, 0, c.width, c.height);
   const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
   const fd = new FormData(); fd.append('query_image', blob, 'teil.jpg');
+  while (performance.now() < nextQueryAt) {
+    await new Promise(resolve => setTimeout(resolve, nextQueryAt - performance.now()));
+  }
+  nextQueryAt = performance.now() + 1000;
   const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 15000);
   try {
     const r = await fetch(BG.URL, { method: 'POST', body: fd, signal: ctl.signal });
@@ -512,6 +784,7 @@ async function bgQuery(src, b, mf = 0.15) {
 }
 async function bgCheck(src) {
   const list = cands.filter(b => b.s >= BG.MIN && !isDone(b.c)).sort((p, q) => q.s - p.s).slice(0, BG.MAX);
+  if (!list.length) return 'Keine Kandidaten für Brickognize. Anzeige nur lokal.';
   let done = 0, fails = 0, next = 0;
   busy(true, `Prüfe mit Brickognize … 0 von ${list.length}`, 0);
   const worker = async () => {
@@ -523,12 +796,15 @@ async function bgCheck(src) {
         b.bg = await ask(BG.M);
         if (b.bg.why === 'unsure') b.bg = await ask().catch(() => b.bg); // undecided: once more with the wider crop
         if (b.bg.ok) { b.c0 = b.c; b.c = b.bg.ci; }
-      } catch (e) { fails++; }
+      } catch (e) {
+        fails++;
+        if (fails >= 3 && fails === next) break;
+      }
       done++; busy(true, `Prüfe mit Brickognize … ${done} von ${list.length}`, done / Math.max(1, list.length));
     }
   };
   await Promise.all(Array.from({ length: BG.PAR }, worker));
-  bgState = list.length && fails === list.length ? 'fail' : 'ok';
+  bgState = fails === next ? 'fail' : 'ok';
   // overlapping candidates often hold the same part: use Brickognize's box and keep one hit per part
   const kept = [];
   for (const b of list.filter(b => b.bg && b.bg.ok).sort((p, q) => q.bg.score - p.bg.score)) {
@@ -546,6 +822,13 @@ async function analyse(src) {
   const W = src.width, H = src.height, deep = $('deep').checked;
   const jobs = [[0, 0, W, H]];
   if (deep) { const tw = W * 0.6, th = H * 0.6; for (const [fx, fy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) jobs.push([fx * (W - tw), fy * (H - th), tw, th]); }
+  // Match the small overlapping tiles used for training on real photos.
+  if (deep && mode === '41375') {
+    const tw = W * 0.44, th = H * 0.44;
+    for (const fx of [0, 0.5, 1]) {
+      for (const fy of [0, 0.5, 1]) jobs.push([fx * (W - tw), fy * (H - th), tw, th]);
+    }
+  }
   const t0 = performance.now();
   cands = await detectJobs(src, W, H, jobs, i => {
     busy(true, jobs.length > 1 ? `Suche … Ausschnitt ${i + 1} von ${jobs.length}` : 'Suche …', i / jobs.length);
@@ -569,7 +852,9 @@ function update() {
   hits = cands.filter(b => (useBg ? b.bg && b.bg.ok : b.s >= thrFor(b.c, thr)) && !isDone(b.c) && !b.no && !b.gone).sort((a, b) => a.y + a.h / 2 - (b.y + b.h / 2) || a.x - b.x);
   if (sel >= hits.length) sel = -1;
   $('num').textContent = img ? hits.length : '–';
-  $('numtxt').textContent = hitWord(hits.length, false);
+  $('numtxt').textContent = mode === '41375' && !useBg
+    ? (hits.length === 1 ? 'Vorschlag' : 'Vorschläge')
+    : hitWord(hits.length, false);
   $('zoomout').classList.toggle('on', sel >= 0);
   listHits(); render();
 }
@@ -696,9 +981,9 @@ function track(dets, t) {
   for (const tr of T) if (!used.has(tr)) tr.s *= 0.85;
   live.tracks = T.filter(tr => t - tr.last <= LIVE.KEEP_MS);
 }
-// Brickognize in the live view: every new candidate is asked once (2 at a time, at most 2 new per second) and only
+// Brickognize in the live view: every new candidate is asked once (at most one per second) and only
 // confirmed parts are shown. The local guess flickers between classes on one part, so an answer is reused for the same spot.
-const BGL = { PAR: 2, PER_S: 2, MIN: 0.35, REUSE_MS: 2500 };
+const BGL = { PAR: 1, PER_S: 1, MIN: 0.35, REUSE_MS: 2500 };
 // after 3 failures in a row (offline, or the service turns requests away) the live view shows local hits for 15 s, then tries again
 const bgPaused = () => !!live && live.bgPause > performance.now();
 const bgLiveOn = () => live && !live.count && bgOn() && !bgPaused();
@@ -1008,6 +1293,7 @@ async function bgCount(guess, tbox, auto = false, tap = null) {
   // (only a confirmation is taken from the second try, the box may sit on a neighbouring part)
   bgQuery(src, tap || { x: W * (0.5 - K), y: H * (0.5 - K), w: W * 2 * K, h: H * 2 * K })
     .then(r => r.why === 'unsure' && tbox ? bgQuery(src, tbox).then(r2 => r2.ok ? r2 : r, () => r) : r).then(r => {
+    if (!live || live.cnt !== c) return;
     const dup = r.ok && r.ci === c.okC && performance.now() - c.okT < 4000; // same part, checked twice
     logAdd({ type: 'zaehlen', guess: pn(guess), trigger: auto ? 'bildwechsel' : guess >= 0 ? 'modell' : 'tipp', res: r.ok ? (dup ? 'doppelt ' : 'gezählt ') + pn(r.ci) : (r.why || '') + ' ' + (r.id || ''), score: r.score ? +r.score.toFixed(3) : null });
     if (dup) { toast(`${curSet().parts[r.ci][5]} ist schon gezählt – nächstes Teil zeigen`, 'warn'); return; } // same part, checked twice
@@ -1018,7 +1304,7 @@ async function bgCount(guess, tbox, auto = false, tap = null) {
     else if (r.why === 'notset') fx('wrong', 'Falsches Teil', `Brickognize sieht: ${r.name || r.id} – gehört nicht zum Set`, r.crop);
     else fx('unsure', 'Nicht erkannt', 'Näher heran halten oder anders drehen', r.crop);
   }).catch(() => {
-    if (guess >= 0) { toast('Brickognize nicht erreichbar, ohne Prüfung gezählt', 'warn'); countPart(guess); }
+    if (guess >= 0) toast('Prüfung fehlgeschlagen. Bitte Teil erneut zeigen.', 'warn');
     else if (!auto) toast('Brickognize nicht erreichbar', 'warn');
   }).finally(() => { if (live && live.cnt === c) c.pending = false; });
 }
@@ -1181,7 +1467,7 @@ $('logclear').addEventListener('click', async () => {
   try { const db = await logOpen(); await logReq(db.transaction('e', 'readwrite').objectStore('e').clear()); logN = 0; logShowN(); } catch (e) { toast('Löschen ging nicht', 'warn'); }
 });
 if (window.indexedDB) logOpen().then(db => logReq(db.transaction('e').objectStore('e').count())).then(n => { logN = n; logShowN(); }).catch(() => { $('logn').textContent = 'nicht verfügbar'; });
-function saveFound() { try { localStorage.setItem('sf_found_71780', JSON.stringify(found)); } catch (e) {} }
+function saveFound() { try { localStorage.setItem('sf_found_' + mode, JSON.stringify(found)); } catch (e) {} }
 function renderParts() {
   const st = curSet(), ul = $('plist'); ul.innerHTML = ''; if (!st) return;
   let got = 0, tot = 0;
@@ -1222,8 +1508,12 @@ async function getSession(m) {
 async function setMode(m, first = false, reload = false) {
   if (!first && (busyNow || (m === mode && !reload))) return;
   const wasLive = !!live; if (wasLive) stopLive();
+  if (!first) thresholds[mode] = Number($('thr').value);
+  $('thr').value = thresholds[m];
+  $('thrv').textContent = thresholds[m] + ' %';
   mode = m; try { localStorage.setItem('sf_mode', m); } catch (e) {}
-  $('m_red').setAttribute('aria-pressed', m === 'red'); $('m_71780').setAttribute('aria-pressed', m === '71780');
+  for (const k of Object.keys(MODES)) $('m_' + k).setAttribute('aria-pressed', m === k);
+  loadFound(); $('newmodbox').hidden = m !== '71780';
   const st = curSet();
   document.body.classList.toggle('setmode', !!st); $('parts').classList.toggle('on', !!st);
   const wt = $('wanttxt'); wt.textContent = st ? 'Sucht: ' + st.title : 'Sucht: roter 2×4-Stein';
@@ -1244,6 +1534,7 @@ $('newmod').addEventListener('change', async () => {
   if (logOn()) logAdd({ type: 'start', what: 'modell gewechselt', ver: LOG.VER, ...logSettings() });
 });
 $('m_71780').addEventListener('click', () => setMode('71780'));
+$('m_41375').addEventListener('click', () => setMode('41375'));
 for (const id of ['cam', 'pick']) $(id).addEventListener('change', async e => {
   const f = e.target.files && e.target.files[0]; e.target.value = '';
   if (!f || !session || busyNow) return;

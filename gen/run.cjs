@@ -18,7 +18,10 @@ const TYPES = { '.html': 'text/html', '.js': 'application/javascript', '.mjs': '
     page.on('pageerror', e => console.error('pageerror', id, e.message));
     page.on('console', m => { if (m.type() === 'error') console.error('console', id, m.text()); });
     await page.route('http://gen.local/**', route => {
-      const f = path.join(ROOT, decodeURIComponent(new URL(route.request().url()).pathname));
+      // LDRAW: another mesh folder (tools/ldraw2mesh.py); SETCFG: another set (tools/make_set.py)
+      const u = decodeURIComponent(new URL(route.request().url()).pathname);
+      const f = u === '/setcfg.json' ? (process.env.SETCFG || path.join(ROOT, 'none'))
+        : process.env.LDRAW && u.startsWith('/ldraw/') ? path.join(process.env.LDRAW, u.slice(7)) : path.join(ROOT, u);
       if (!fs.existsSync(f)) return route.fulfill({ status: 404, body: '' });
       route.fulfill({ status: 200, body: fs.readFileSync(f), contentType: TYPES[path.extname(f)] || 'application/octet-stream' });
     });

@@ -123,15 +123,19 @@ const SHAPES = ['b1x1', 'b1x2', 'b1x3', 'b1x4', 'b1x6', 'b1x8', 'b2x2', 'b2x3', 
 const DISTRACT = CAT.filter(c => !SHAPES.includes(c[0]));
 // Stufe 2, mode 'set': parts of a real set from LDraw (tools/ldraw2mesh.py -> gen/ldraw/*.bin, not in git).
 // First set: 71780 (only the larger parts are targets; mirror-image wedges share one class because training flips images)
-const SET_CLASSES = [['28324'], ['23448'], ['3031'], ['3020'], ['3710'], ['43719'], ['6564', '6565'], ['66955'], ['93606'],
+let SET_CLASSES = [['28324'], ['23448'], ['3031'], ['3020'], ['3710'], ['43719'], ['6564', '6565'], ['66955'], ['93606'],
   ['93273'], ['15068'], ['26599'], ['17485'], ['99206'], ['37352'], ['22885'],
   // stage set2: medium parts
   ['28802'], ['76919'], ['21459'], ['15461'], ['3829c01'], ['32952'], ['32064'], ['62462'], ['11477'], ['61409'], ['3023'], ['99780']];
-const SET_KEYS = SET_CLASSES.flat().map(k => 'ld' + k);
-const SET_SMALL = ['4073', '3673', '32556', '4519', '6553', '30383', '2432', '2412b', '44861', '4085c', '18654']
+let SET_KEYS = SET_CLASSES.flat().map(k => 'ld' + k);
+let SET_SMALL = ['4073', '3673', '32556', '4519', '6553', '30383', '2432', '2412b', '44861', '4085c', '18654']
   .map(k => 'ld' + k).filter(k => !SET_CLASSES.flat().includes(k.slice(2)));
 // hand-built pieces with the same shape as a set target must not appear unlabelled
 const SET_DISTRACT = CAT.filter(c => !['p1x2', 'p1x4', 'p2x4', 'p4x4', 'r2x2'].includes(c[0]));
+// another set (run.cjs with SETCFG=<setcfg.json from tools/make_set.py>): its classes, and the set colours of each class
+let CFG = null;
+try { const r = await fetch('setcfg.json'); if (r.ok) CFG = await r.json(); } catch (e) {}
+if (CFG) { SET_CLASSES = CFG.classes; SET_KEYS = SET_CLASSES.flat().map(k => 'ld' + k); SET_SMALL = []; }
 const LGEO = {}, MODE_HINT = true;
 try {
   const index = await (await fetch('ldraw/index.json')).json();
@@ -293,6 +297,8 @@ function buildPile() {
   if (MODE === 'set') {
     // other LDraw parts (gen/ldraw_parts.txt) as unlabelled look-alikes: real piles are full of parts that are not in the set
     const other = Object.keys(LGEO).filter(k => !SET_KEYS.includes(k) && !SET_SMALL.includes(k));
+    // a whole set on the floor: mostly its own parts; no hand-built bricks, many of them have the shape of a set part
+    if (CFG) while (keys.length < N) keys.push(R() < 0.82 || !other.length ? pick(SET_KEYS) : pick(other));
     while (keys.length < N) {
       const r = R();
       keys.push(r < 0.45 ? pick(SET_KEYS) : r < 0.55 ? pick(SET_SMALL) : r < 0.8 && other.length ? pick(other) : wpick(SET_DISTRACT)[0]);
@@ -377,6 +383,9 @@ function colourAll() {
     setColour(p, col, trans);
     if (p.key === 'ld23448') setColour(p, wpick(TRANS)[0], true);   // windscreens are always transparent
     if ((p.key === 'ld76919' || p.key === 'ld21459') && R() < 0.5) { setColour(p, pick([0xAA7F2E, 0xB08A3C, 0x9C7428])); p.mat.metalness = rnd(0.4, 0.8); }
+    // set parts mostly in their colours from the inventory
+    const sc = CFG && CFG.colours[p.key.slice(2)];
+    if (sc && R() < 0.85) { const [c, tr, me] = wpick(sc); setColour(p, c, !!tr); if (me) { p.mat.metalness = rnd(0.4, 0.8); p.mat.roughness = rnd(0.2, 0.4); } }
     if (isTarget(p.key)) targets.push(i);
   });
   return targets;
