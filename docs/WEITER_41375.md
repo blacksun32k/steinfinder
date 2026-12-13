@@ -8,7 +8,8 @@ Die folgenden Befehle dokumentieren den alten Lauf. Für einen neuen Lauf frisch
 Ursprüngliche Übergabe vom 11.12.2026. Hintergrund: `docs/SET41375.md`. Arbeitsordner `F:\Claude Ki\steinfinder`.
 Regeln aus `F:\Claude Ki\CLAUDE.md` gelten: auf Deutsch antworten, nichts löschen (stattdessen in `_archiv`),
 keine Passwörter oder Tokens in Dateien, **nicht pushen ohne Jans ausdrückliches Ja** (jedes Ja gilt für einen
-Push), Fotos und große Daten nur in `work/` (nicht im Git). Brickognize höchstens eine Anfrage pro Sekunde.
+Push), Fotos und große Daten nur in `work/` (nicht im Git). Brickognize höchstens eine Anfrage pro Sekunde
+**nur für Massenläufe am PC** (`bg_label.py` usw.), nicht in der App: Dort gelten `BG.PAR` und `BGL`.
 Jeden erledigten Schritt in `F:\Claude Ki\STAND.md` eintragen.
 
 Python: `.venv\Scripts\python.exe`. Node: `%LOCALAPPDATA%\Programs\nodejs\node.exe`. GPU: RTX 2070 8 GB.
@@ -33,6 +34,9 @@ Die Datei `work/s41375/brickognize_cache.json` nicht öffnen, solange `bg_label.
 ```
 
 ## 3. Trainieren
+
+**Achtung (13.12.2026):** 30 + 15 Epochen reichen für 252 Klassen bei Weitem nicht (mAP50 0,050 und 0,084). Die App nutzt
+deshalb wieder den Teile-Finder teil1, siehe SET41375.md. Ein neuer Versuch braucht ein Mehrfaches an Epochen.
 
 ```bash
 N=$(.venv/Scripts/python.exe -c "import json;print(','.join(c[0] for c in json.load(open('work/s41375/setcfg.json'))['classes']))")
