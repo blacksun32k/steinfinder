@@ -146,6 +146,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red)}
     <button class="btn" type="button" id="m_71780" aria-pressed="false">Set 71780 · Kais Ninja-Rennwagen</button>
     <button class="btn" type="button" id="m_41375" aria-pressed="false">Set 41375 · Heartlake City Pier (Test)</button>
     <button class="btn" type="button" id="m_31381" aria-pressed="false">Set 31381 · Hai mit Schatztruhe (Test)</button>
+    <button class="btn" type="button" id="m_31166" aria-pressed="false">Set 31166 · Prächtiges Ross (Test)</button>
   </div>
   <section class="pgbox" id="pgbox" aria-label="Suche nach Anleitungsseite" hidden>
     <label class="sw" for="pgon"><input type="checkbox" id="pgon"> Nur Teile für eine Anleitungsseite</label>
@@ -205,7 +206,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red)}
     </div>
     <div class="setonly">
       <label class="sw" for="colchk"><input type="checkbox" id="colchk" checked> Farbe prüfen</label>
-      <small>Bei 41375 und 31381 prüft Brickognize die Set-Farben. Die lokale Farbprüfung gilt für 71780. Bei schlechtem Licht ausschalten, wenn passende Teile fehlen.</small>
+      <small>Bei 41375, 31381 und 31166 prüft Brickognize die Set-Farben. Die lokale Farbprüfung gilt für 71780. Bei schlechtem Licht ausschalten, wenn passende Teile fehlen.</small>
     </div>
     <div class="setonly">
       <label class="sw" for="bgchk"><input type="checkbox" id="bgchk" checked> Mit Brickognize prüfen</label>
@@ -224,9 +225,9 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red)}
 
   <div class="fine">
     <p><b>Tipps:</b> Teile in einer Schicht ausbreiten, gutes Licht, von schräg oben filmen oder fotografieren, nicht zu weit weg. Im Live-Bild die Kamera langsam bewegen. „Anhalten“ hält das Bild fest und sucht darin gründlich.</p>
-    <p>Teilelisten aus dem BrickLink-Katalog, 3D-Formen aus LDraw (CC BY 4.0). Das Testmodell für 71780 und das Modell für 41375 und 31381 nutzen zusätzlich eigene Fotos und Einzelteil-Fotos der TU Danzig („LEGO bricks for training classification network“, CC BY 4.0).</p>
-    <p>Die Erkennung läuft lokal. Bei eingeschalteter Prüfung sendet die App im Set-Modus Bildausschnitte an brickognize.com. Bei 41375 und 31381 prüft nur dieser Dienst die Set-Farben.</p>
-    <p>Stand der App: 24.12.2026 (neu: Set 31381 mit Suche nach Anleitungsseite). Bei 41375 und 31381 sucht das Handy nur noch, wo Teile liegen; die Namen kommen von Brickognize. Ohne Internet bleiben die Teile dort ohne Namen. Bitte Form und Farbe vergleichen.</p>
+    <p>Teilelisten aus dem BrickLink-Katalog, 3D-Formen aus LDraw (CC BY 4.0). Das Testmodell für 71780 und das Modell für 41375, 31381 und 31166 nutzen zusätzlich eigene Fotos und Einzelteil-Fotos der TU Danzig („LEGO bricks for training classification network“, CC BY 4.0).</p>
+    <p>Die Erkennung läuft lokal. Bei eingeschalteter Prüfung sendet die App im Set-Modus Bildausschnitte an brickognize.com. Bei 41375, 31381 und 31166 prüft nur dieser Dienst die Set-Farben.</p>
+    <p>Stand der App: 24.12.2026 (neu: Set 31166). Bei 41375, 31381 und 31166 sucht das Handy nur noch, wo Teile liegen; die Namen kommen von Brickognize. Ohne Internet bleiben die Teile dort ohne Namen. Bitte Form und Farbe vergleichen.</p>
   </div>
   <div class="pk" id="pk" role="dialog" aria-modal="true" aria-labelledby="pkt" hidden>
     <div class="pkbox">
@@ -692,8 +693,150 @@ books: [
   { t: "Heft 2: Anglerfisch", p: { 3: [[8,0,1],[25,0,1],[10,0,1]], 4: [[37,0,1],[62,1,1],[94,0,1],[75,0,1]], 5: [[24,0,1],[73,1,1]], 6: [[24,1,1],[73,1,1],[24,0,1],[84,0,2],[70,0,1],[31,0,2]], 7: [[36,0,3],[35,0,3],[73,0,1],[79,0,2],[84,0,1],[73,1,1],[7,0,1]], 8: [[4,0,1],[68,0,2],[87,0,1],[32,0,2],[4,1,1],[15,0,1]], 9: [[63,0,2],[32,0,2],[70,0,1],[62,0,2]], 10: [[75,0,1]], 11: [[78,0,2],[45,0,2]], 12: [[85,0,1],[109,0,2],[33,0,2],[15,0,1],[67,0,2],[61,0,2]], 13: [[37,1,1],[111,0,2],[73,0,1],[4,0,1],[68,0,2],[84,1,1]], 14: [[32,0,2],[64,0,2],[57,0,1],[62,0,2],[27,0,1]], 15: [[52,0,2],[50,0,1],[62,1,2],[85,0,2],[17,0,2]], 16: [[75,0,1],[67,0,1],[64,0,1],[54,0,1],[84,0,2]], 17: [[75,0,1],[67,0,1],[64,0,1],[54,0,1],[84,0,2]], 18: [[32,0,2],[66,0,2],[109,0,2],[68,0,2]], 19: [[62,0,4]], 20: [[23,0,1],[66,0,2],[64,0,2],[84,0,2]], 21: [[0,0,1],[1,0,1]], 22: [[69,0,2],[101,0,1],[116,0,1],[62,0,1]], 23: [[62,0,1],[68,0,2],[110,0,2],[43,0,1],[105,0,1]], 24: [[116,0,1],[110,0,2],[68,0,1],[69,0,1],[60,0,1],[101,0,1]], 26: [[63,0,1],[65,0,1],[120,0,1]], 27: [[63,0,1],[65,0,1],[119,0,1]], 28: [[62,0,1],[23,0,1],[116,0,1],[110,0,2],[68,0,2],[64,0,2]], 30: [[14,0,1],[52,0,1],[51,1,2],[4,0,1]], 31: [[34,0,2],[90,0,2],[113,0,4]], 32: [[62,0,2],[16,0,1],[90,0,1],[65,0,2]], 33: [[62,0,2],[18,0,1],[72,0,1],[71,0,1],[59,0,2],[112,0,2]], 34: [[67,0,2],[68,0,2],[103,0,2],[108,0,2]], 35: [[109,0,2],[88,0,1],[84,0,2]], 36: [[58,0,2]], 37: [[37,0,3],[92,0,2],[60,1,2],[84,0,1],[46,0,2]], 38: [[59,1,1],[58,1,1],[53,0,2]], 39: [[90,0,1],[67,1,1],[67,0,1]], 40: [[37,0,1],[63,1,1],[67,0,1],[90,0,1],[97,1,1],[122,0,1],[113,0,1]], 41: [[37,0,1],[63,1,1],[67,0,1],[90,0,1],[96,1,1],[123,0,1],[113,0,1]], 43: [[13,0,1],[99,0,1],[104,0,1],[113,0,1]], 44: [[85,0,1],[3,0,2],[19,0,1]], 45: [[85,0,4]], 46: [[41,0,1],[80,0,1]], 47: [[84,0,2],[56,0,1],[40,0,1],[28,0,1]], 48: [[11,0,2]] } },
   { t: "Heft 3: Rochen", p: { 3: [[37,1,1],[9,0,1],[73,0,1],[62,1,1],[62,0,1],[71,1,1],[72,1,1]], 4: [[2,0,1],[10,0,1],[84,0,2]], 5: [[22,0,1],[62,0,4]], 6: [[62,1,1],[23,0,2],[84,0,2]], 7: [[59,1,1],[79,0,1],[75,0,2],[113,0,2]], 8: [[109,0,2],[36,0,1],[35,0,1],[72,0,1],[71,0,1]], 9: [[58,1,1],[92,0,2]], 10: [[37,0,1],[62,1,1],[94,0,2]], 11: [[90,0,3],[4,0,1],[62,0,1]], 12: [[73,1,1],[6,0,1],[4,0,1],[24,0,1],[63,1,1],[84,0,2]], 13: [[62,0,1],[64,0,3],[15,0,1],[17,0,1],[0,0,1],[1,0,1]], 14: [[84,0,1]], 15: [[73,1,1],[5,0,1],[4,0,2],[24,0,1],[63,1,1],[84,0,2]], 16: [[62,0,1],[64,0,3],[15,0,1],[17,0,1],[0,0,1],[1,0,1]], 18: [[84,0,1]], 19: [[36,0,1],[35,0,1],[65,0,1]], 20: [[73,1,1],[63,0,2],[32,0,2]], 21: [[62,0,2],[64,0,2]], 22: [[32,0,2],[110,0,2]], 23: [[37,0,1],[4,1,1]], 24: [[62,0,4],[68,0,4]], 25: [[63,0,2],[62,0,1],[18,0,1],[84,1,1],[84,0,1]], 26: [[32,0,1],[73,0,1],[64,0,1],[97,1,1],[122,0,1],[108,0,1],[113,0,1]], 27: [[32,0,1],[73,0,1],[64,0,1],[96,1,1],[123,0,1],[108,0,1],[113,0,1]], 28: [[16,0,3]], 29: [[67,0,4]], 30: [[111,0,2],[59,0,2],[67,0,1],[79,0,1]], 31: [[58,0,2]], 32: [[119,0,1],[120,0,1]], 33: [[109,0,1],[110,0,1],[68,0,1]], 34: [[32,0,1],[7,0,1],[110,0,1],[42,0,1],[77,0,1],[118,0,1]], 35: [[19,0,1],[3,0,2],[85,0,2]], 36: [[41,0,1],[62,0,1]], 37: [[84,0,4],[80,0,1]], 38: [[54,0,1],[84,0,2],[91,0,2]], 39: [[56,0,1],[40,0,1],[28,0,1],[11,0,2]], 40: [[62,1,1],[50,0,1],[93,0,1],[67,1,3],[74,0,1],[117,0,1]], 41: [[62,1,3],[87,1,1],[94,0,1],[96,0,3],[97,0,3]] } },
 ] };
-const thresholds = { red: 50, '71780': 50, '41375': 35, '31381': 35 };
-const MODES = { red: { file: 'model.json' }, '71780': { file: 'model_71780.json', set: SET71780 }, '41375': { file: 'model_41375.json', set: SET41375 }, '31381': { file: 'model_41375.json', set: SET31381 } }; // one finder for both sets
+// Set 31166 (24.12.2026): same way as 31381
+const SET31166 = { no: '31166', title: 'Set 31166', sub: 'Prächtiges Ross', cls: 136, bgMin: 0.08, pics: 'parts/31166/', parts: [
+// 138 Teilearten aus dem BrickLink-Inventar 31166-1, 136 davon Klassen des Set-Modells (tools/make_set.py)
+  ["4477", "Platte 1×10", "Grün", ["Green"], 1, "Platte 1×10"],
+  ["96874", "Steinetrenner", "Orange", ["Orange"], 1, "Steinetrenner"],
+  ["3460", "Platte 1×8", "Nougat 7, Beige 1", ["Medium Nougat", "Tan"], 8, "Platte 1×8"],
+  ["3034", "Platte 2×8", "Beige", ["Tan"], 1, "Platte 2×8"],
+  ["3666", "Platte 1×6", "Grün", ["Green"], 1, "Platte 1×6"],
+  ["3032", "Platte 4×6", "Grün", ["Green"], 1, "Platte 4×6"],
+  ["18646", "Halbrunde Platte 3×6 mit 1×2 Ausschnitt", "Grün", ["Green"], 1, "Halbrunde Platte 3×6"],
+  ["87609", "Platte 2×6×⅔ mit 4 seitlichen Noppen", "Rotbraun", ["Reddish Brown"], 2, "Platte 2×6×⅔"],
+  ["76766", "Winkel 5×2×2 1/3 mit 2 Löchern", "Schwarz", ["Black"], 2, "Winkel 5×2×2"],
+  ["78329", "Platte 1×5", "Nougat 14, Weiß 5", ["Medium Nougat", "White"], 19, "Platte 1×5"],
+  ["3573", "Bogen 4×1×1 ⅔", "Hellgrün", ["Bright Green"], 2, "Bogen 4×1×1"],
+  ["3701", "Technic-Stein 1×4 mit Löchern", "Dunkelgrau", ["Dark Bluish Gray"], 4, "Technic-Stein 1×4"],
+  ["3020", "Platte 2×4", "Nougat 8, Mittelazur 6", ["Medium Nougat", "Medium Azure"], 14, "Platte 2×4"],
+  ["28802", "Winkel 1×2 1×4 mit runden Ecken", "Nougat", ["Medium Nougat"], 6, "Winkel 1×2"],
+  ["3010", "Stein 1×4", "Nougat", ["Medium Nougat"], 1, "Stein 1×4"],
+  ["3001", "Stein 2×4", "Nougat", ["Medium Nougat"], 6, "Stein 2×4"],
+  ["30363", "Schräge 18 4×2", "Nougat", ["Medium Nougat"], 2, "Schräge 18"],
+  ["93273", "Bogen 4×1×⅔ doppelt", "Nougat", ["Medium Nougat"], 6, "Bogen 4×1×⅔"],
+  ["13547", "Bogen umgedreht 4×1", "Nougat", ["Medium Nougat"], 8, "Bogen umgedreht 4×1"],
+  ["72454", "Schräge umgedreht 45 4×4 doppelt mit 2 Löchern", "Nougat", ["Medium Nougat"], 2, "Schräge umgedreht 45"],
+  ["66857", "Runde Fliese 2×4 Oval", "Nougat", ["Medium Nougat"], 2, "Runde Fliese 2×4"],
+  ["93604", "Keil 3×4×⅔ dreifach gebogen", "Nougat", ["Medium Nougat"], 2, "Keil 3×4×⅔"],
+  ["30414", "Stein 1×4 mit seitlichen Noppen", "Rotbraun", ["Reddish Brown"], 11, "Stein 1×4"],
+  ["41740", "Platte 1×4 mit 2 Noppen mit Rille", "Rotbraun", ["Reddish Brown"], 2, "Platte 1×4"],
+  ["77845", "Rundplatte 1×4 mit 2 offenen Noppen", "Rotbraun 4, Weiß 4", ["Reddish Brown", "White"], 8, "Rundplatte 1×4"],
+  ["2431", "Fliese 1×4", "Beige", ["Tan"], 2, "Fliese 1×4"],
+  ["27507", "Runde Eckfliese 4×4 Bogen", "Beige", ["Tan"], 2, "Runde Eckfliese 4×4"],
+  ["79756", "Bogen 1×4×⅔ doppelt", "Weiß", ["White"], 4, "Bogen 1×4×⅔"],
+  ["3705", "Technic-Achse 4L", "Rot", ["Red"], 1, "Technic-Achse 4L"],
+  ["6558", "Technic-Pin 3L mit Reibung", "Blau", ["Blue"], 2, "Technic-Pin 3L"],
+  ["39613", "Rundplatte 3×3 Herz", "Hellgrün", ["Bright Green"], 1, "Rundplatte 3×3"],
+  ["50950", "Bogen 3×1", "Nougat 12, Hellgrün 6, Weiß 1", ["Medium Nougat", "Bright Green", "White"], 19, "Bogen 3×1"],
+  ["80563", "Technic Drehgelenk-Scheibe mit großem Pinloch und 2 Pins", "Dunkelgrau", ["Dark Bluish Gray"], 2, "Technic Drehgelenk-…"],
+  ["3021", "Platte 2×3", "Dunkelbeige", ["Dark Tan"], 6, "Platte 2×3"],
+  ["77850", "Rundplatte 1×3 mit offenen Noppen", "Dunkelbeige", ["Dark Tan"], 3, "Rundplatte 1×3"],
+  ["3622", "Stein 1×3", "Grün", ["Green"], 6, "Stein 1×3"],
+  ["3623", "Platte 1×3", "Grün", ["Green"], 19, "Platte 1×3"],
+  ["30357", "Runde Eckplatte 3×3", "Grün 2, Rotbraun 2", ["Green", "Reddish Brown"], 4, "Runde Eckplatte 3×3"],
+  ["43723", "Keilplatte 3×2 links", "Grün", ["Green"], 1, "Keilplatte 3×2 links"],
+  ["43722", "Keilplatte 3×2 rechts", "Grün", ["Green"], 1, "Keilplatte 3×2 rechts"],
+  ["73831", "Platte 2×3 mit 1×1 Ausschnitt", "Nougat", ["Medium Nougat"], 1, "Platte 2×3"],
+  ["3176", "Platte 2×3 mit Loch", "Nougat", ["Medium Nougat"], 1, "Platte 2×3"],
+  ["24309", "Bogen 3×2", "Nougat", ["Medium Nougat"], 20, "Bogen 3×2"],
+  ["76797", "Bogen 3×3 runde Ecke", "Nougat", ["Medium Nougat"], 6, "Bogen 3×3"],
+  ["3747b", "Schräge umgedreht 33 3×2", "Nougat", ["Medium Nougat"], 1, "Schräge umgedreht 33"],
+  ["63864", "Fliese 1×3", "Nougat", ["Medium Nougat"], 4, "Fliese 1×3"],
+  ["67095", "Runde Fliese 3×3", "Nougat", ["Medium Nougat"], 2, "Runde Fliese 3×3"],
+  ["5843", "Bogenstein 1×3×1 ⅔ gebogen oben", "Beige", ["Tan"], 2, "Bogenstein 1×3×1"],
+  ["3839b", "Platte 1×2 mit Griffen", "Beige", ["Tan"], 1, "Platte 1×2"],
+  ["4920", "Technic-Stein 1×2 mit Drehgelenk-Pin", "Weiß", ["White"], 2, "Technic-Stein 1×2"],
+  ["3002", "Stein 2×3", "Gelb", ["Yellow"], 3, "Stein 2×3"],
+  ["67695", "Technic-Achsverbinder 2×3 mit Kugelpfanne", "Rotbraun", ["Reddish Brown"], 2, "Technic-Achsverbind…"],
+  ["80177", "Keil 3×2 links ohne Noppen", "Nougat", ["Medium Nougat"], 4, "Keil 3×2 links"],
+  ["80178", "Keil 3×2 rechts ohne Noppen", "Nougat", ["Medium Nougat"], 4, "Keil 3×2 rechts"],
+  ["22890", "Platte 1×2 mit Kugel am Ende", "Dunkelgrau", ["Dark Bluish Gray"], 2, "Platte 1×2"],
+  ["44302", "Scharnierplatte 1×2 mit 2 Fingern", "Rotbraun", ["Reddish Brown"], 1, "Scharnierplatte 1×2"],
+  ["60478", "Platte 1×2 mit Griff am Ende", "Weiß", ["White"], 4, "Platte 1×2"],
+  ["44301b", "Scharnierplatte 1×2 mit 1 Finger", "Weiß", ["White"], 1, "Scharnierplatte 1×2"],
+  ["14418", "Platte 1×2 mit kleiner Kugelpfanne am Ende", "Hellgrau", ["Light Bluish Gray"], 2, "Platte 1×2"],
+  ["27261", "Platte 1×2 mit 3 Krallen", "Beige", ["Tan"], 4, "Platte 1×2"],
+  ["24855", "Blumenstiel mit Bar Holder, Bar, und 3 Stems", "Grün", ["Green"], 1, "Blumenstiel mit Bar…"],
+  ["32952", "Stein 1×1×1⅔ mit seitlichen Noppen", "Mittelazur", ["Medium Azure"], 2, "Stein 1×1×1"],
+  ["79389", "Winkel 1×1 1×2", "Nougat", ["Medium Nougat"], 8, "Winkel 1×1"],
+  ["4304", "Platte 2×2×⅔ mit 2 seitlichen Noppen", "Weiß", ["White"], 6, "Platte 2×2×⅔"],
+  ["11211", "Stein 1×2 mit Noppen an 1 Seite", "Nougat 10, Schwarz 8", ["Medium Nougat", "Black"], 18, "Stein 1×2"],
+  ["2780", "Technic-Pin mit kurz Reibung", "Schwarz", ["Black"], 1, "Technic-Pin"],
+  ["3004", "Stein 1×2", "Hellgrün", ["Bright Green"], 8, "Stein 1×2"],
+  ["3023", "Platte 1×2", "Nougat 29, Hellgrün 7, Weiß 4", ["Medium Nougat", "Bright Green", "White"], 40, "Platte 1×2"],
+  ["44865", "Stein 1×2 mit Pin", "Dunkelgrau", ["Dark Bluish Gray"], 3, "Stein 1×2"],
+  ["14417", "Platte 1×2 mit Kugel an der Seite", "Dunkelgrau", ["Dark Bluish Gray"], 1, "Platte 1×2"],
+  ["3039", "Schräge 45 2×2", "Dunkelgrau", ["Dark Bluish Gray"], 1, "Schräge 45"],
+  ["80431", "Technic-Stein 1×2×1⅓ mit Drehgelenk-Pfanne", "Dunkelgrau", ["Dark Bluish Gray"], 2, "Technic-Stein 1×2×1⅓"],
+  ["1748", "Runde Fliese 1×2 halb", "Dunkelgrau", ["Dark Bluish Gray"], 1, "Runde Fliese 1×2"],
+  ["14769", "Runde Fliese 2×2 mit Noppenhalter unten", "Dunkelgrau", ["Dark Bluish Gray"], 3, "Runde Fliese 2×2"],
+  ["30136", "Stein 1×2 mit Balkenmuster", "Dunkelorange", ["Dark Orange"], 4, "Stein 1×2"],
+  ["35480", "Rundplatte 1×2 mit offenen Noppen", "Dunkelpink", ["Dark Pink"], 14, "Rundplatte 1×2"],
+  ["99780", "Winkel 1×2 1×2 umgedreht", "Dunkelbeige", ["Dark Tan"], 6, "Winkel 1×2"],
+  ["73825", "Winkel 1×1 1×2 umgedreht", "Grün", ["Green"], 16, "Winkel 1×1"],
+  ["92946", "Schräge 45 2×1 mit ⅔ Ausschnitt", "Rotbraun 2, Grün 1", ["Reddish Brown", "Green"], 3, "Schräge 45"],
+  ["24201", "Bogen umgedreht 2×1×⅔", "Nougat 11, Grün 2", ["Medium Nougat", "Green"], 13, "Bogen umgedreht 2×1…"],
+  ["15573", "Platte 1×2 mit 1 Noppen mit Rille", "Hellgrau 4, Beige 3", ["Light Bluish Gray", "Tan"], 7, "Platte 1×2"],
+  ["11458", "Platte 1×2 mit Pinloch oben", "Hellgrau", ["Light Bluish Gray"], 2, "Platte 1×2"],
+  ["14704", "Platte 1×2 mit kleiner Kugelpfanne an der Seite", "Hellgrau", ["Light Bluish Gray"], 2, "Platte 1×2"],
+  ["4032", "Rundplatte 2×2 mit Achsloch", "Hellgrau", ["Light Bluish Gray"], 1, "Rundplatte 2×2"],
+  ["2654", "Rundplatte 2×2 mit rundem Boden", "Weiß 4, Rotbraun 2, Hellgrau 1", ["White", "Reddish Brown", "Light Bluish Gray"], 7, "Rundplatte 2×2"],
+  ["78666", "Bogenstein 1×2 umgedreht", "Nougat", ["Medium Nougat"], 4, "Bogenstein 1×2"],
+  ["32828", "Stange 1L mit 1×1 Round Plate mit hohler Noppe", "Nougat", ["Medium Nougat"], 2, "Stange 1L"],
+  ["3003", "Stein 2×2", "Nougat", ["Medium Nougat"], 2, "Stein 2×2"],
+  ["33909", "Fliese 2×2 mit Noppen am Rand", "Nougat", ["Medium Nougat"], 7, "Fliese 2×2"],
+  ["5520", "Runde Fliese 2×2 halbrund verlängert", "Nougat", ["Medium Nougat"], 6, "Runde Fliese 2×2"],
+  ["24299", "Keilplatte 2×2 links", "Nougat", ["Medium Nougat"], 2, "Keilplatte 2×2 links"],
+  ["24307", "Keilplatte 2×2 rechts", "Nougat", ["Medium Nougat"], 2, "Keilplatte 2×2 rechts"],
+  ["3022", "Platte 2×2", "Rotbraun 9, Rot 6", ["Reddish Brown", "Red"], 15, "Platte 2×2"],
+  ["99207", "Winkel 1×2 2×2 umgedreht", "Rotbraun", ["Reddish Brown"], 5, "Winkel 1×2"],
+  ["47457", "Bogen 2×2×⅔ mit 2 Noppen", "Rotbraun", ["Reddish Brown"], 2, "Bogen 2×2×⅔"],
+  ["1750", "Bogen umgedreht 2×2 mit 2 versenkter Noppe", "Rotbraun", ["Reddish Brown"], 1, "Bogen umgedreht 2×2"],
+  ["99781", "Winkel 1×2 1×2", "Beige", ["Tan"], 8, "Winkel 1×2"],
+  ["99563", "Goldbarren 1×2", "Beige", ["Tan"], 1, "Goldbarren 1×2"],
+  ["2420", "Platte 2×2 Ecke", "Beige", ["Tan"], 14, "Platte 2×2"],
+  ["49668", "Platte 1×1 mit Zahn waagerecht", "Beige", ["Tan"], 3, "Platte 1×1"],
+  ["15208", "Platte 1×2 mit 3 Zähnen", "Beige", ["Tan"], 4, "Platte 1×2"],
+  ["11476", "Platte 1×2 mit Clip an der Seite", "Weiß 4, Beige 1", ["White", "Tan"], 5, "Platte 1×2"],
+  ["85984", "Schräge 30 1×2×⅔", "Beige", ["Tan"], 5, "Schräge 30"],
+  ["5841", "Bogen 2×1 mit versenkter Noppe", "Beige", ["Tan"], 1, "Bogen 2×1"],
+  ["32803", "Bogen umgedreht 2×2×⅔", "Beige", ["Tan"], 3, "Bogen umgedreht 2×2…"],
+  ["27925", "Runde Eckfliese 2×2 Bogen", "Beige", ["Tan"], 5, "Runde Eckfliese 2×2"],
+  ["15571", "Schräge 45 2×1 dreifach mit Noppenhalter unten", "Weiß", ["White"], 4, "Schräge 45"],
+  ["73109", "Technic-Stein 1×2 mit Loch und Platte 1×2", "Weiß", ["White"], 4, "Technic-Stein 1×2"],
+  ["32062", "Technic-Achse 2L mit Kerben", "Rot", ["Red"], 4, "Technic-Achse 2L"],
+  ["22484", "Stange 1L mit Kugel", "Dunkelgrau", ["Dark Bluish Gray"], 1, "Stange 1L"],
+  ["32607", "Pflanze rund 1×1 mit Blättern", "Hellgrün", ["Bright Green"], 1, "Pflanze rund 1×1"],
+  ["29120", "Keil 2×1×⅔ links", "Nougat 3, Beige 2", ["Medium Nougat", "Tan"], 5, "Keil 2×1×⅔ links"],
+  ["29119", "Keil 2×1×⅔ rechts", "Nougat 3, Beige 2", ["Medium Nougat", "Tan"], 5, "Keil 2×1×⅔ rechts"],
+  ["26047", "Rundplatte 1×1 mit Griff", "Grün", ["Green"], 1, "Rundplatte 1×1"],
+  ["39262", "Krone Eierschale mit 5 Zacken", "Gelb", ["Yellow"], 1, "Krone Eggshell mit 5"],
+  ["53451", "Horn/Zahn klein", "Beige", ["Tan"], 4, "Horn/Zahn Small"],
+  ["90370", "Mikrofon", "Schwarz", ["Black"], 2, "Mikrofon"],
+  ["4070", "Stein 1×1 mit Scheinwerferloch", "Dunkelbeige", ["Dark Tan"], 8, "Stein 1×1"],
+  ["87087", "Stein 1×1 mit seitlicher Noppe", "Grün", ["Green"], 6, "Stein 1×1"],
+  ["3062", "Rundstein 1×1", "Mittelazur", ["Medium Azure"], 3, "Rundstein 1×1"],
+  ["36840", "Winkel 1×1 1×1 umgedreht", "Nougat 5, Beige 2", ["Medium Nougat", "Tan"], 7, "Winkel 1×1"],
+  ["73230", "Technic-Stein 1×1 mit Achsloch", "Rotbraun", ["Reddish Brown"], 6, "Technic-Stein 1×1"],
+  ["26604", "Stein 1×1 mit Noppen an 2 Seite über Eck", "Beige", ["Tan"], 3, "Stein 1×1"],
+  ["53585", "Technic-Kugelgelenk mit offenem Achsloch", "Schwarz", ["Black"], 2, "Technic-Kugelgelenk"],
+  ["3386", "Rundstein 1×1×⅔ halbrund mit seitlicher Noppe", "Weiß 4, Schwarz 2", ["White", "Black"], 6, "Rundstein 1×1×⅔"],
+  ["7126", "Bogen 1×1", "Hellgrau", ["Light Bluish Gray"], 8, "Bogen 1×1"],
+  ["54200", "Schräge 30 1×1×⅔", "Schwarz 4, Hellgrün 4", ["Black", "Bright Green"], 8, "Schräge 30"],
+  ["98138/98138pb097", "Runde Fliese 1×1", "Dunkelgrau 4, Schwarz 2", ["Dark Bluish Gray", "Black"], 6, "Runde Fliese 1×1"],
+  ["4073", "Rundplatte 1×1", "Hellgrün", ["Bright Green"], 7, "Rundplatte 1×1"],
+  ["85861", "Rundplatte 1×1 mit offener Noppe", "Dunkelbeige 3, Gelb 1", ["Dark Tan", "Yellow"], 4, "Rundplatte 1×1"],
+  ["86996", "Stein 1×1×⅔ mit offener Noppe", "Nougat 14, Rot 4", ["Medium Nougat", "Red"], 18, "Stein 1×1×⅔"],
+  ["24246", "Runde Fliese 1×1 halbrund verlängert", "Nougat", ["Medium Nougat"], 8, "Runde Fliese 1×1"],
+  ["3024", "Platte 1×1", "Rotbraun 3, Beige 3", ["Reddish Brown", "Tan"], 6, "Platte 1×1"],
+  ["49307", "Bogen 1×1×⅔ doppelt", "Rotbraun", ["Reddish Brown"], 2, "Bogen 1×1×⅔"],
+  ["25269", "Runde Fliese 1×1 Viertel", "Beige", ["Tan"], 17, "Runde Fliese 1×1"],
+  ["24866", "Rundplatte 1×1 mit Blütenrand", "Lavendel", ["Medium Lavender"], 4, "Rundplatte 1×1"],
+  ["6801", "Bogen 6×1", "Hellgrün", ["Bright Green"], 2, "Bogen 6×1"],
+  ["6991", "Technic Drehgelenk-Scheibe mit großem Pin und 2 Pins", "Hellgrau", ["Light Bluish Gray"], 2, "Technic Drehgelenk-…"],
+] };
+const thresholds = { red: 50, '71780': 50, '41375': 35, '31381': 35, '31166': 35 };
+const MODES = { red: { file: 'model.json' }, '71780': { file: 'model_71780.json', set: SET71780 }, '41375': { file: 'model_41375.json', set: SET41375 }, '31381': { file: 'model_41375.json', set: SET31381 }, '31166': { file: 'model_41375.json', set: SET31166 } }; // one finder for both sets
 let mode = MODES[localStorage.getItem('sf_mode')] ? localStorage.getItem('sf_mode') : 'red';
 const sessions = {};
 let found = {};
@@ -1807,6 +1950,7 @@ $('newmod').addEventListener('change', async () => {
 $('m_71780').addEventListener('click', () => setMode('71780'));
 $('m_41375').addEventListener('click', () => setMode('41375'));
 $('m_31381').addEventListener('click', () => setMode('31381'));
+$('m_31166').addEventListener('click', () => setMode('31166'));
 for (const id of ['cam', 'pick']) $(id).addEventListener('change', async e => {
   const f = e.target.files && e.target.files[0]; e.target.value = '';
   if (!f || !session || busyNow) return;
