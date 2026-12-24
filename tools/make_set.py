@@ -18,7 +18,7 @@ COLOURS = {
     'Medium Azure': (0x36AEBF, 0, 0, 'Mittelazur'), 'Dark Azure': (0x078BC9, 0, 0, 'Dunkelazur'), 'Medium Blue': (0x5A93DB, 0, 0, 'Mittelblau'),
     'Dark Blue': (0x0A3463, 0, 0, 'Dunkelblau'), 'Dark Turquoise': (0x008F9B, 0, 0, 'Dunkeltürkis'), 'Bright Pink': (0xE4ADC8, 0, 0, 'Rosa'),
     'Dark Pink': (0xC870A0, 0, 0, 'Dunkelpink'), 'Magenta': (0x923978, 0, 0, 'Magenta'), 'Coral': (0xFF698F, 0, 0, 'Koralle'),
-    'Dark Purple': (0x3F3691, 0, 0, 'Dunkellila'), 'Medium Lavender': (0xAC78BA, 0, 0, 'Lavendel'), 'Medium Nougat': (0xAA7D55, 0, 0, 'Nougat'),
+    'Dark Purple': (0x3F3691, 0, 0, 'Dunkellila'), 'Medium Lavender': (0xAC78BA, 0, 0, 'Lavendel'), 'Lavender': (0xE1D5ED, 0, 0, 'Hell-Lavendel'), 'Satin Trans-Clear': (0xE8E8E8, 1, 0, 'Satin-Transparent'), 'Medium Nougat': (0xAA7D55, 0, 0, 'Nougat'),
     'Pearl Gold': (0xAA7F2E, 0, 1, 'Perlgold'), 'Chrome Gold': (0xBBA53D, 0, 1, 'Chromgold'), 'Flat Silver': (0x898788, 0, 1, 'Silber'),
     'Pearl Dark Gray': (0x575857, 0, 1, 'Perl-Dunkelgrau'), 'Trans-Clear': (0xFCFCFC, 1, 0, 'Transparent'),
     'Trans-Dark Pink': (0xDF6695, 1, 0, 'Transparent-Pink'), 'Trans-Light Blue': (0xAEEFEC, 1, 0, 'Transparent-Hellblau'),
@@ -36,17 +36,17 @@ WORDS = [  # English catalogue name -> German, first match wins (applied to the 
     (r'^Slope, Inverted', 'Schräge umgedreht'), (r'^Slope', 'Schräge'), (r'^Wedge, Plate', 'Keilplatte'), (r'^Wedge', 'Keil'),
     (r'^Technic, Axle Connector', 'Technic-Achsverbinder'), (r'^Technic, Axle and Pin Connector', 'Technic-Verbinder'), (r'^Technic, Axle', 'Technic-Achse'),
     (r'^Technic, Pin Connector', 'Technic-Pinverbinder'), (r'^Technic, Pin', 'Technic-Pin'), (r'^Technic, Liftarm, Modified Bent Thick', 'Technic-Winkelbalken'), (r'^Technic, Liftarm Thick', 'Technic-Lochbalken'),
-    (r'^Technic, Liftarm', 'Technic-Lochbalken'), (r'^Technic, Brick', 'Technic-Stein'), (r'^Technic, Gear Rack', 'Zahnstange'),
+    (r'^Technic, Liftarm', 'Technic-Lochbalken'), (r'^Technic, Brick Modified', 'Technic-Stein'), (r'^Technic, Brick', 'Technic-Stein'), (r'^Technic, Plate', 'Technic-Platte'), (r'^Technic, Gear Rack', 'Zahnstange'),
     (r'^Technic, Universal Joint', 'Kardangelenk'), (r'^Technic Bush', 'Technic-Buchse'), (r'^Technic Ball Joint', 'Technic-Kugelgelenk'),
     (r'^Technic, ', 'Technic-'), (r'^Hinge Brick', 'Scharnierstein'), (r'^Hinge Plate', 'Scharnierplatte'), (r'^Bracket', 'Winkel'),
     (r'^Arch', 'Bogenstein'), (r'^Panel', 'Paneel'), (r'^Dish', 'Schüssel'), (r'^Cone Half', 'Halbkegel'), (r'^Cone', 'Kegel'),
     (r'^Cylinder Half', 'Halbzylinder'), (r'^Turntable', 'Drehteller'), (r'^Door, Frame', 'Türrahmen'), (r'^Door', 'Tür'),
     (r'^Window', 'Fenster'), (r'^Glass for Window', 'Fensterscheibe'), (r'^Pane for Window', 'Fenstergitter'), (r'^Fence', 'Zaun'),
-    (r'^Support', 'Säule'), (r'^Bar Holder', 'Stangenhalter'), (r'^Bar', 'Stange'), (r'^Minifigure, Utensil ', ''), (r'^Minifigure, Weapon ', ''),
-    (r'^Minifigure, ', ''), (r'^Train, Track Roller Coaster', 'Achterbahn-Schiene'), (r'^Vehicle, Base 4 x 5 Roller Coaster Car', 'Achterbahnwagen'),
-    (r'^Wheel Roller Coaster', 'Achterbahnrad'), (r'^Container, ', ''), (r'^Boat, ', ''), (r'^Plant ', 'Pflanze '), (r'^Rock 1 x 1 Jewel', 'Edelstein 1×1'),
+    (r'^Support', 'Säule'), (r'^Bar Holder', 'Stangenhalter'), (r'^Barb / Claw / Horn / Tooth', 'Horn/Zahn'), (r'^Bar\b', 'Stange'), (r'^Minifigure, Utensil ', ''), (r'^Minifigure, Weapon ', ''),
+    (r'^Minifigure, Head', 'Kopf'), (r'^Minifigure, ', ''), (r'^Train, Track Roller Coaster', 'Achterbahn-Schiene'), (r'^Vehicle, Base 4 x 5 Roller Coaster Car', 'Achterbahnwagen'),
+    (r'^Wheel Roller Coaster', 'Achterbahnrad'), (r'^Container, ', ''), (r'^Boat, ', ''), (r'^Plant Sea Grass / Seaweed', 'Seegras'), (r'^Plant ', 'Pflanze '), (r'^Dinosaur Tail End Section / Horn, Small', 'Schwanzspitze/Horn klein'), (r'^Flag', 'Flagge'), (r'^Chain 5 Links', 'Kette 5 Glieder'), (r'^Rock 1 x 1 Jewel', 'Edelstein 1×1'),
 ]
-DETAILS = [(r' with ', ' mit '), (r' and ', ' und '), (r'Studs on Side', 'seitlichen Noppen'), (r'Stud on Side', 'seitlicher Noppe'),
+DETAILS = [(r'^Goblet', 'Kelch'), (r'^Ingot', 'Goldbarren'), (r'\bLeft\b', 'links'), (r'\bRight\b', 'rechts'), (r'\bTeeth\b', 'Zähnen'), (r'\bTooth\b', 'Zahn'), (r'Tow Ball Socket', 'Kugelpfanne'), (r'Tow Ball', 'Kugel'), (r'Bar Handles?', 'Griff'), (r'No Studs', 'ohne Noppen'), (r'Open Studs', 'offenen Noppen'), (r' with ', ' mit '), (r' and ', ' und '), (r'Studs on Side', 'seitlichen Noppen'), (r'Stud on Side', 'seitlicher Noppe'),
            (r'Open Stud', 'offener Noppe'), (r'Pin Hole', 'Pinloch'), (r'Axle Hole', 'Achsloch'), (r'Holes', 'Löchern'), (r'Hole', 'Loch'),
            (r'Clip', 'Clip'), (r'Inverted', 'umgedreht'), (r'Double', 'doppelt'), (r'Curved', 'gebogen'), (r'Bottom', 'unten'), (r'Top', 'oben'),
            (r'Flower Edge \(5 Petals\)', 'Blütenrand'), (r'Heart', 'Herz'), (r'Quarter', 'Viertel'), (r'Corner', 'Ecke'), (r'Rounded Corners', 'runden Ecken'),
@@ -66,6 +66,9 @@ def german(name):
 
 def tag_of(de):
     m = re.match(r'^(.*?\d[\d×⅓⅔/.]*L?)(?:\s|$)', de); t = m.group(1) if m else ' '.join(de.split()[:2])
+    side = ' links' if re.search(r'\blinks\b', de) else ' rechts' if re.search(r'\brechts\b', de) else ''  # mirrored pairs need the side on the marker
+    if side and side.strip() not in t: return t + side
+    t = re.sub(r' mit$', '', t)
     return t if len(t) <= 20 else t[:19] + '…'
 
 
