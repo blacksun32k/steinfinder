@@ -76,6 +76,16 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red)}
 .modes{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
 .modes .btn[aria-pressed=true]{background:var(--ink);color:var(--bg);box-shadow:none}
 .parts{display:none}.parts.on{display:block}
+.pgbox{margin-top:14px;background:var(--card);border-radius:16px;padding:12px}.pgbox[hidden],#pgbody[hidden]{display:none}
+.pgbox select{width:100%;min-height:48px;margin-top:10px;border-radius:12px;border:0;box-shadow:inset 0 0 0 2px var(--line);background:var(--bg);color:var(--ink);font:600 16px Rubik,system-ui,sans-serif;padding:0 12px}
+.pgnav{display:flex;gap:8px}.pgnav select{flex:1;min-width:0;text-align:center}
+.pgbox button{min-height:48px;margin-top:10px;border:0;border-radius:12px;background:var(--bg);color:var(--ink);box-shadow:inset 0 0 0 2px var(--line);font:600 14px Rubik,system-ui,sans-serif;padding:0 12px;cursor:pointer}
+.pgnav button{width:64px;font-size:28px;line-height:1;background:var(--yel);color:#1b1b1b;box-shadow:none}.pgbox button:disabled{opacity:.4}
+.pglist{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.pgbox .pglist button{margin:0;width:100%;height:100%;display:flex;align-items:center;gap:8px;text-align:left;padding:6px 8px 6px 6px}
+.pglist img,.pglist i{width:48px;height:48px;flex:none;border-radius:8px;background:#eceef0;object-fit:contain}.pglist span{min-width:0;overflow-wrap:anywhere;font-weight:500;font-size:13px}.pglist b{display:block;font-size:16px;font-weight:800}
+.pglist small{display:block;color:var(--soft)}.pgbox .pglist button.done{background:#2f9e44;color:#fff;box-shadow:none}.pglist .done small{color:#fff}
+.pgfoot{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;color:var(--soft)}
 .plist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:8px}
 .plist li{display:flex;align-items:center;gap:10px;background:var(--card);border-radius:12px;padding:6px 8px 6px 6px;min-width:0}
 .plist .pic{width:60px;height:60px;flex:none;border-radius:9px;background:#eceef0;object-fit:contain}
@@ -137,6 +147,15 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red)}
     <button class="btn" type="button" id="m_41375" aria-pressed="false">Set 41375 · Heartlake City Pier (Test)</button>
     <button class="btn" type="button" id="m_31381" aria-pressed="false">Set 31381 · Hai mit Schatztruhe (Test)</button>
   </div>
+  <section class="pgbox" id="pgbox" aria-label="Suche nach Anleitungsseite" hidden>
+    <label class="sw" for="pgon"><input type="checkbox" id="pgon"> Nur Teile für eine Anleitungsseite</label>
+    <div id="pgbody" hidden>
+      <select id="pgbook" aria-label="Anleitungsheft"></select>
+      <div class="pgnav"><button type="button" id="pgprev" aria-label="Vorige Seite">‹</button><select id="pgpage" aria-label="Seite"></select><button type="button" id="pgnext" aria-label="Nächste Seite">›</button></div>
+      <ul class="pglist" id="pglist"></ul>
+      <div class="pgfoot"><span id="pgtxt" role="status"></span><button type="button" id="pgreset">Heft neu beginnen</button></div>
+    </div>
+  </section>
   <div class="tray">
     <div class="stage" id="stage">
       <canvas id="cv" width="800" height="600" aria-label="Foto mit markierten Treffern"></canvas>
@@ -166,7 +185,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red)}
 
   <section class="parts" id="parts" aria-labelledby="ph">
     <div class="prow"><h2 id="ph">Teileliste <span id="pcount"></span></h2><button class="btn" type="button" id="preset">Alles zurücksetzen</button></div>
-    <p class="empty" style="margin-bottom:10px">Gesucht werden die größeren Teile. Was du gefunden hast, hakst du ab, entweder hier per Tipp oder mit „Gefundene Teile zählen“: jedes Teil kurz nah vor die Kamera halten. Abgehakte Teile werden nicht mehr markiert. Pins, Clips und andere Kleinteile kommen später. Markiert wird erst ab 65 % Sicherheit, die Scheibe ab 85 %, auch wenn der Regler niedriger steht.</p>
+    <p class="empty" style="margin-bottom:10px" id="phelp"></p>
     <ul class="plist" id="plist"></ul>
   </section>
 
@@ -207,7 +226,7 @@ input[type=range]{width:100%;height:44px;accent-color:var(--red)}
     <p><b>Tipps:</b> Teile in einer Schicht ausbreiten, gutes Licht, von schräg oben filmen oder fotografieren, nicht zu weit weg. Im Live-Bild die Kamera langsam bewegen. „Anhalten“ hält das Bild fest und sucht darin gründlich.</p>
     <p>Teilelisten aus dem BrickLink-Katalog, 3D-Formen aus LDraw (CC BY 4.0). Das Testmodell für 71780 und das Modell für 41375 und 31381 nutzen zusätzlich eigene Fotos und Einzelteil-Fotos der TU Danzig („LEGO bricks for training classification network“, CC BY 4.0).</p>
     <p>Die Erkennung läuft lokal. Bei eingeschalteter Prüfung sendet die App im Set-Modus Bildausschnitte an brickognize.com. Bei 41375 und 31381 prüft nur dieser Dienst die Set-Farben.</p>
-    <p>Stand der App: 24.12.2026 (neu: Set 31381). Bei 41375 und 31381 sucht das Handy nur noch, wo Teile liegen; die Namen kommen von Brickognize. Ohne Internet bleiben die Teile dort ohne Namen. Bitte Form und Farbe vergleichen.</p>
+    <p>Stand der App: 24.12.2026 (neu: Set 31381 mit Suche nach Anleitungsseite). Bei 41375 und 31381 sucht das Handy nur noch, wo Teile liegen; die Namen kommen von Brickognize. Ohne Internet bleiben die Teile dort ohne Namen. Bitte Form und Farbe vergleichen.</p>
   </div>
   <div class="pk" id="pk" role="dialog" aria-modal="true" aria-labelledby="pkt" hidden>
     <div class="pkbox">
@@ -666,6 +685,12 @@ const SET31381 = { no: '31381', title: 'Set 31381', sub: 'Hai mit Schatztruhe', 
   ["92338", "Kette 5 Glieder", "Perlgold", ["Pearl Gold"], 1, "Kette 5"],
   ["5415", "Keil 4×1 links", "Weiß", ["White"], 1, "Keil 4×1 links"],
   ["5414", "Keil 4×1 rechts", "Weiß", ["White"], 1, "Keil 4×1 rechts"],
+],
+// parts needed on each page of the three manuals (tools/manual_pages.py): page: [[row, colour of the row, quantity], ...]
+books: [
+  { t: "Heft 1: Hai mit Schatztruhe", p: { 4: [[78,1,2],[21,0,1]], 5: [[73,1,1],[37,1,1],[84,1,1],[55,0,6],[26,0,1],[47,0,2]], 6: [[73,1,1],[96,2,1],[97,2,1],[86,0,2],[83,0,2],[108,0,2]], 7: [[29,0,2],[100,0,2],[115,0,2],[49,0,2],[99,0,2],[107,1,1],[107,0,1],[121,0,1]], 8: [[25,0,1],[84,0,1],[24,1,1],[62,1,2],[94,0,2]], 9: [[94,0,1],[8,0,1],[62,1,2],[9,0,1]], 10: [[2,0,1],[4,0,1],[65,0,1],[84,0,1],[78,0,2],[45,0,2]], 11: [[36,0,1],[35,0,1],[79,0,4],[56,0,1],[62,0,2],[75,0,2]], 12: [[4,0,1],[70,0,1],[84,0,2],[27,0,1]], 13: [[52,0,4],[74,0,1],[104,0,1]], 14: [[24,0,2],[85,0,2],[4,0,2],[59,0,2],[62,0,2],[17,0,2],[58,0,2]], 15: [[61,0,2]], 16: [[62,0,1],[65,0,1],[84,0,1],[0,0,1],[1,0,1]], 17: [[62,0,2],[101,0,1],[109,0,1],[69,0,1]], 18: [[43,0,1],[105,0,1],[20,0,1]], 19: [[109,0,1],[7,0,1],[102,0,1],[15,0,1],[101,0,1],[118,0,1]], 21: [[23,0,1],[10,0,1]], 22: [[85,1,1],[23,0,1],[73,0,1],[84,0,2],[18,0,1],[64,0,4],[85,0,1],[36,0,1],[35,0,1]], 23: [[109,0,2],[73,0,1],[72,0,1],[71,0,1],[84,0,5],[66,0,2]], 24: [[12,0,2],[75,0,2],[76,0,2],[62,0,2],[44,0,2]], 25: [[63,0,2],[32,0,2],[96,0,1],[97,0,1],[64,0,1],[77,0,1]], 26: [[63,0,1],[62,0,1],[42,0,1],[69,0,2],[120,0,1]], 27: [[63,0,1],[62,0,1],[42,0,1],[69,0,2],[119,0,1]], 28: [[66,0,2],[64,0,2],[84,0,2],[31,0,2],[61,0,2]], 29: [[62,0,2],[67,0,2],[51,0,2]], 30: [[6,0,1],[68,0,12],[5,0,1],[4,0,1]], 31: [[110,0,2],[67,0,2],[16,0,3],[64,0,3]], 32: [[60,0,2],[101,0,1],[109,0,1],[15,0,1]], 33: [[110,0,3],[109,0,1],[68,0,1],[48,0,1]], 35: [[37,0,2],[85,0,1],[93,0,1]], 36: [[92,0,2],[60,1,2],[73,1,1],[65,0,1],[4,1,1],[37,0,2]], 37: [[85,0,1],[65,0,1],[54,0,2],[53,0,2],[110,1,1],[67,1,1]], 38: [[37,0,1],[32,0,1],[35,0,1],[39,0,1],[33,1,1],[110,1,1],[67,1,1]], 39: [[37,0,1],[32,0,1],[36,0,1],[39,0,1],[33,1,1]], 40: [[87,1,1],[67,1,1],[90,0,3],[96,0,2],[97,0,2],[58,1,1],[50,0,1]], 41: [[51,1,2],[62,0,1],[106,0,2]], 42: [[59,1,1],[90,0,1],[57,0,1]], 43: [[14,0,2],[62,1,1],[94,0,1],[70,0,1]], 44: [[62,1,1],[123,0,1],[32,0,1],[72,1,1],[90,0,1],[38,0,1]], 45: [[111,0,1],[32,0,1],[97,1,1],[108,0,1],[67,0,3],[112,0,1],[34,0,1]], 46: [[62,1,1],[122,0,1],[90,0,1],[38,0,1],[32,0,1],[71,1,1]], 47: [[111,0,1],[32,0,1],[96,1,1],[108,0,1],[34,0,1],[67,0,3],[112,0,1]], 48: [[33,0,2],[0,0,1],[1,0,1]], 50: [[19,0,1],[3,0,2],[85,0,2]], 51: [[41,0,1],[110,0,1],[80,0,1],[91,0,2],[85,0,1],[62,0,1]], 52: [[84,0,3],[115,1,1],[13,0,1],[107,2,1],[117,0,1],[113,0,1],[81,0,1]], 53: [[11,0,2],[95,0,1],[30,0,1],[40,0,1],[28,0,1]], 54: [[114,0,3],[113,0,6]], 55: [[22,0,1],[103,0,2],[63,1,2],[62,0,1],[87,0,2],[88,0,1],[116,0,4]], 56: [[98,1,1],[98,0,2],[114,0,4],[82,0,2]], 57: [[73,0,1],[89,0,4],[46,0,2]] } },
+  { t: "Heft 2: Anglerfisch", p: { 3: [[8,0,1],[25,0,1],[10,0,1]], 4: [[37,0,1],[62,1,1],[94,0,1],[75,0,1]], 5: [[24,0,1],[73,1,1]], 6: [[24,1,1],[73,1,1],[24,0,1],[84,0,2],[70,0,1],[31,0,2]], 7: [[36,0,3],[35,0,3],[73,0,1],[79,0,2],[84,0,1],[73,1,1],[7,0,1]], 8: [[4,0,1],[68,0,2],[87,0,1],[32,0,2],[4,1,1],[15,0,1]], 9: [[63,0,2],[32,0,2],[70,0,1],[62,0,2]], 10: [[75,0,1]], 11: [[78,0,2],[45,0,2]], 12: [[85,0,1],[109,0,2],[33,0,2],[15,0,1],[67,0,2],[61,0,2]], 13: [[37,1,1],[111,0,2],[73,0,1],[4,0,1],[68,0,2],[84,1,1]], 14: [[32,0,2],[64,0,2],[57,0,1],[62,0,2],[27,0,1]], 15: [[52,0,2],[50,0,1],[62,1,2],[85,0,2],[17,0,2]], 16: [[75,0,1],[67,0,1],[64,0,1],[54,0,1],[84,0,2]], 17: [[75,0,1],[67,0,1],[64,0,1],[54,0,1],[84,0,2]], 18: [[32,0,2],[66,0,2],[109,0,2],[68,0,2]], 19: [[62,0,4]], 20: [[23,0,1],[66,0,2],[64,0,2],[84,0,2]], 21: [[0,0,1],[1,0,1]], 22: [[69,0,2],[101,0,1],[116,0,1],[62,0,1]], 23: [[62,0,1],[68,0,2],[110,0,2],[43,0,1],[105,0,1]], 24: [[116,0,1],[110,0,2],[68,0,1],[69,0,1],[60,0,1],[101,0,1]], 26: [[63,0,1],[65,0,1],[120,0,1]], 27: [[63,0,1],[65,0,1],[119,0,1]], 28: [[62,0,1],[23,0,1],[116,0,1],[110,0,2],[68,0,2],[64,0,2]], 30: [[14,0,1],[52,0,1],[51,1,2],[4,0,1]], 31: [[34,0,2],[90,0,2],[113,0,4]], 32: [[62,0,2],[16,0,1],[90,0,1],[65,0,2]], 33: [[62,0,2],[18,0,1],[72,0,1],[71,0,1],[59,0,2],[112,0,2]], 34: [[67,0,2],[68,0,2],[103,0,2],[108,0,2]], 35: [[109,0,2],[88,0,1],[84,0,2]], 36: [[58,0,2]], 37: [[37,0,3],[92,0,2],[60,1,2],[84,0,1],[46,0,2]], 38: [[59,1,1],[58,1,1],[53,0,2]], 39: [[90,0,1],[67,1,1],[67,0,1]], 40: [[37,0,1],[63,1,1],[67,0,1],[90,0,1],[97,1,1],[122,0,1],[113,0,1]], 41: [[37,0,1],[63,1,1],[67,0,1],[90,0,1],[96,1,1],[123,0,1],[113,0,1]], 43: [[13,0,1],[99,0,1],[104,0,1],[113,0,1]], 44: [[85,0,1],[3,0,2],[19,0,1]], 45: [[85,0,4]], 46: [[41,0,1],[80,0,1]], 47: [[84,0,2],[56,0,1],[40,0,1],[28,0,1]], 48: [[11,0,2]] } },
+  { t: "Heft 3: Rochen", p: { 3: [[37,1,1],[9,0,1],[73,0,1],[62,1,1],[62,0,1],[71,1,1],[72,1,1]], 4: [[2,0,1],[10,0,1],[84,0,2]], 5: [[22,0,1],[62,0,4]], 6: [[62,1,1],[23,0,2],[84,0,2]], 7: [[59,1,1],[79,0,1],[75,0,2],[113,0,2]], 8: [[109,0,2],[36,0,1],[35,0,1],[72,0,1],[71,0,1]], 9: [[58,1,1],[92,0,2]], 10: [[37,0,1],[62,1,1],[94,0,2]], 11: [[90,0,3],[4,0,1],[62,0,1]], 12: [[73,1,1],[6,0,1],[4,0,1],[24,0,1],[63,1,1],[84,0,2]], 13: [[62,0,1],[64,0,3],[15,0,1],[17,0,1],[0,0,1],[1,0,1]], 14: [[84,0,1]], 15: [[73,1,1],[5,0,1],[4,0,2],[24,0,1],[63,1,1],[84,0,2]], 16: [[62,0,1],[64,0,3],[15,0,1],[17,0,1],[0,0,1],[1,0,1]], 18: [[84,0,1]], 19: [[36,0,1],[35,0,1],[65,0,1]], 20: [[73,1,1],[63,0,2],[32,0,2]], 21: [[62,0,2],[64,0,2]], 22: [[32,0,2],[110,0,2]], 23: [[37,0,1],[4,1,1]], 24: [[62,0,4],[68,0,4]], 25: [[63,0,2],[62,0,1],[18,0,1],[84,1,1],[84,0,1]], 26: [[32,0,1],[73,0,1],[64,0,1],[97,1,1],[122,0,1],[108,0,1],[113,0,1]], 27: [[32,0,1],[73,0,1],[64,0,1],[96,1,1],[123,0,1],[108,0,1],[113,0,1]], 28: [[16,0,3]], 29: [[67,0,4]], 30: [[111,0,2],[59,0,2],[67,0,1],[79,0,1]], 31: [[58,0,2]], 32: [[119,0,1],[120,0,1]], 33: [[109,0,1],[110,0,1],[68,0,1]], 34: [[32,0,1],[7,0,1],[110,0,1],[42,0,1],[77,0,1],[118,0,1]], 35: [[19,0,1],[3,0,2],[85,0,2]], 36: [[41,0,1],[62,0,1]], 37: [[84,0,4],[80,0,1]], 38: [[54,0,1],[84,0,2],[91,0,2]], 39: [[56,0,1],[40,0,1],[28,0,1],[11,0,2]], 40: [[62,1,1],[50,0,1],[93,0,1],[67,1,3],[74,0,1],[117,0,1]], 41: [[62,1,3],[87,1,1],[94,0,1],[96,0,3],[97,0,3]] } },
 ] };
 const thresholds = { red: 50, '71780': 50, '41375': 35, '31381': 35 };
 const MODES = { red: { file: 'model.json' }, '71780': { file: 'model_71780.json', set: SET71780 }, '41375': { file: 'model_41375.json', set: SET41375 }, '31381': { file: 'model_41375.json', set: SET31381 } }; // one finder for both sets
@@ -678,14 +703,31 @@ const curSet = () => MODES[mode].set;
 // A set model with a single class only finds "some part" (session.any); its boxes have c = -1 until Brickognize names them.
 // Test 13.12.2026 with 41375: 127 parts on 4 photos, as many as with the 252-class model, and no wrong names without Brickognize.
 const anon = () => !!(session && session.any) && !(live ? bgLiveOn() : bgOn() && bgState === 'ok');
-const isDone = c => { const st = curSet(), p = st && st.parts[c]; return !!p && (found[c] || 0) >= p[4]; };
+const isDone = c => { const st = curSet(), p = st && st.parts[c]; return !!p && (pageOn() ? pageFind(c) < 0 : (found[c] || 0) >= p[4]); };
 // the slider is the floor; a set (and single parts of it) can ask for more
 const thrFor = (c, thr) => { const st = curSet(), p = st && st.parts[c]; return st ? Math.max(thr, (p && p[6]) || st.minS || 0) : thr; };
 const tagOf = b => { const st = curSet(), p = st && st.parts[b.c]; return p ? p[5] : st ? 'Teil ohne Namen' : ''; };
+// ---------- search by manual page (Jan 24.12.2026): only the parts of the chosen page count, in their colour ----------
+// pg.f: found per page place, apart from the list of the whole set (the three models use the same parts again)
+let pg = { on: false, b: 0, p: 0, f: {} };
+function pageLoad() {
+  pg = { on: false, b: 0, p: 0, f: {} }; try { Object.assign(pg, JSON.parse(localStorage.getItem('sf_page_' + mode) || '{}')); } catch (e) {}
+  const B = curSet() && curSet().books; if (!B) { pg.on = false; return; }
+  if (!B[pg.b]) pg.b = 0; if (!B[pg.b].p[pg.p]) pg.p = +Object.keys(B[pg.b].p)[0];
+}
+function pageSave() { try { localStorage.setItem('sf_page_' + mode, JSON.stringify(pg)); } catch (e) {} }
+const pageOn = () => !!(pg.on && curSet() && curSet().books);
+const pageItems = () => curSet().books[pg.b].p[pg.p].map(([c, q, n], i) => { const key = `${pg.b}/${pg.p}/${i}`; return { c, q, n, key, got: Math.min(n, pg.f[key] || 0) }; });
+// place on the page that still needs this shape (and colour, if Brickognize saw one), -1 = none
+function pageFind(c, cols) {
+  return pageItems().findIndex(x => x.c === c && x.got < x.n && (!cols || !$('colchk').checked || bgColourOk(cols, [curSet().parts[c][3][x.q]])));
+}
+const wanted = r => pageOn() ? pageFind(r.ci, r.cols) >= 0 : !isDone(r.ci);
 // pictures of the set parts, rendered from the LDraw shapes in the set colour (gen/partpic.cjs -> app/parts/<no>.webp)
 const PICS = {};
-const picUrl = c => { const st = curSet(), p = st && st.parts[c]; if (!p) return '';
-  return st.pics ? (st.cls && c >= st.cls ? '' : st.pics + p[0].split('/')[0] + '.webp') : 'parts/' + p[0].replace('/', '-') + '.webp'; };
+const picUrl = (c, q) => { const st = curSet(), p = st && st.parts[c]; if (!p) return '';
+  if (q == null) { const x = pageOn() && pageItems().find(x => x.c === c); q = x ? x.q : 0; }
+  return st.pics ? (st.cls && c >= st.cls ? '' : st.pics + p[0].split('/')[0] + (q ? '_' + q : '') + '.webp') : 'parts/' + p[0].replace('/', '-') + '.webp'; };
 function picOf(c) {
   const u = picUrl(c); if (!u) return null;
   let im = PICS[u]; if (!im) { im = PICS[u] = new Image(); im.src = u; }
@@ -693,6 +735,7 @@ function picOf(c) {
 }
 function hitWord(n, inView) {
   if (anon()) return (n === 1 ? 'Teil' : 'Teile') + ' ohne Namen' + (inView ? ' im Bild' : ' gefunden');
+  if (pageOn()) return (n === 1 ? 'Teil' : 'Teile') + ` für Seite ${pg.p}` + (inView ? ' im Bild' : ' gefunden');
   if (curSet()) return (n === 1 ? 'Teil aus ' : 'Teile aus ') + curSet().no + (inView ? ' im Bild' : ' gefunden');
   return (n === 1 ? 'roter 2×4-Stein' : 'rote 2×4-Steine') + (inView ? ' im Bild' : ' gefunden');
 }
@@ -914,7 +957,7 @@ async function bgQuery(src, b, mf = 0.15) {
       return { ok: false, why: 'notset', id: it.id, name: it.name, col, crop: c, score: it.score, box, reg, alt };
     }
     if ($('colchk').checked && !bgColourOk(j.colors, curSet().parts[ci][3])) return { ok: false, why: 'colour', ci, id: it.id, name: it.name, col, crop: c, score: it.score, box, reg };
-    return { ok: true, ci, id: it.id, name: it.name, col, score: it.score, box, reg };
+    return { ok: true, ci, id: it.id, name: it.name, col, cols: j.colors, score: it.score, box, reg };
   } catch (e) { logAdd({ type: 'bg', ctx: logCtx(src), box: rb(b), mf, err: String(e && e.message || e) }); throw e; } finally { clearTimeout(to); }
 }
 async function bgCheck(src) {
@@ -981,7 +1024,7 @@ function update() {
   if (live) return; // the live view draws its own count and markers
   const thr = $('thr').value / 100;
   const useBg = bgOn() && bgState === 'ok';
-  hits = cands.filter(b => (useBg ? b.bg && b.bg.ok : b.s >= thrFor(b.c, thr)) && !isDone(b.c) && !b.no && !b.gone).sort((a, b) => a.y + a.h / 2 - (b.y + b.h / 2) || a.x - b.x);
+  hits = cands.filter(b => (useBg ? b.bg && b.bg.ok && wanted(b.bg) : b.s >= thrFor(b.c, thr) && !isDone(b.c)) && !b.no && !b.gone).sort((a, b) => a.y + a.h / 2 - (b.y + b.h / 2) || a.x - b.x);
   if (sel >= hits.length) sel = -1;
   $('num').textContent = img ? hits.length : '–';
   $('numtxt').textContent = curSet() && curSet().bgMin && !useBg && !anon()
@@ -1193,7 +1236,7 @@ function bgLive(t) {
 }
 function shown(t) {
   const thr = $('thr').value / 100;
-  if (bgLiveOn()) return live.tracks.filter(tr => tr.bg && tr.bg.ok && !isDone(tr.bg.ci) && t - tr.last <= LIVE.KEEP_MS && !tr.no && !blocked(tr, t));
+  if (bgLiveOn()) return live.tracks.filter(tr => tr.bg && tr.bg.ok && wanted(tr.bg) && t - tr.last <= LIVE.KEEP_MS && !tr.no && !blocked(tr, t));
   return live.tracks.filter(tr => !isDone(tr.c) && (tr.hits >= LIVE.BORN || tr.s >= 0.85) && tr.s >= thrFor(tr.c, thr) && t - tr.last <= LIVE.KEEP_MS && !tr.no && !blocked(tr, t));
 }
 function drawLive(t = performance.now()) {
@@ -1292,8 +1335,16 @@ function fx(kind, title, sub, pic) {
   }
 }
 const picImg = ci => { const im = document.createElement('img'); im.src = picUrl(ci); im.alt = ''; return im; };
-function countPart(ci) {
+function countPage(ci, r) {
+  const p = curSet().parts[ci], page = pg.p, i = pageFind(ci, r && r.ci === ci ? r.cols : null), L = pageItems(), x = L[i];
+  if (!x) { const on = L.some(y => y.c === ci && y.got >= y.n); fx(on ? 'full' : 'wrong', on ? `${p[5]}: für Seite ${page} schon da` : `Nicht für Seite ${page}`, on ? 'Alle gefunden' : `${p[1]} gehört zum Set, wird hier aber nicht gebraucht`, picImg(ci)); return; }
+  const f = pg.f, n = x.got + 1; f[x.key] = n; pageSave(); renderPage(); const all = pageItems().every(y => y.got >= y.n);
+  fx('ok', `${p[5]}: ${n} von ${x.n}${n >= x.n ? ' – komplett' : ''}`, all ? `Seite ${page} ist komplett` : `Richtig für Seite ${page}`, picImg(ci));
+  setTimeout(() => toast(all ? `Seite ${page} komplett ✓` : `${p[5]} gezählt: ${n} von ${x.n}`, 'ok', () => { f[x.key] = n - 1; pageSave(); renderPage(); if (!live) update(); }), reduce ? 0 : 1400);
+}
+function countPart(ci, r) {
   const st = curSet(), p = st && st.parts[ci]; if (!p) return;
+  if (pageOn()) { countPage(ci, r); return; }
   const q = p[4], n = Math.min(found[ci] || 0, q);
   if (n >= q) { fx('full', `${p[5]}: schon alle ${q} gefunden`, 'Wird nicht mehr gebraucht – zurück in die Kiste', picImg(ci)); return; }
   found[ci] = n + 1; saveFound(); renderParts();
@@ -1329,8 +1380,9 @@ function openCheck(o) {
   const st = curSet(), p = st && st.parts[o.ci]; if (!p) return;
   pkCur = o; const n = Math.min(found[o.ci] || 0, p[4]);
   $('pkt').textContent = p[1];
-  $('pks').textContent = `${p[2]} · Nr. ${p[0]} · ${n >= p[4] ? `schon alle ${p[4]} gefunden` : `${n} von ${p[4]} gefunden`}`;
-  o.seen.removeAttribute('style'); $('pkseen').replaceChildren(o.seen); $('pkref').src = picUrl(o.ci);
+  const x = pageOn() && (pageItems()[pageFind(o.ci, o.bg && o.bg.ci === o.ci ? o.bg.cols : null)] || pageItems().find(y => y.c === o.ci));
+  $('pks').textContent = pageOn() ? `Nr. ${p[0]} · ${x ? `Seite ${pg.p}: ${x.got} von ${x.n} gefunden` : `wird auf Seite ${pg.p} nicht gebraucht`}` : `${p[2]} · Nr. ${p[0]} · ${n >= p[4] ? `schon alle ${p[4]} gefunden` : `${n} von ${p[4]} gefunden`}`;
+  o.seen.removeAttribute('style'); $('pkseen').replaceChildren(o.seen); $('pkref').src = picUrl(o.ci, x ? x.q : undefined);
   $('pkbg').textContent = o.note || '';
   $('pk').hidden = false; $('pkyes').focus({ preventScroll: true });
 }
@@ -1340,7 +1392,7 @@ function judge(ok) {
   const r = o.bg, st = curSet();
   logAdd({ type: 'urteil', ok, ctx: o.ctx, part: pn(o.ci), bg: r ? (r.ok ? 'ok ' : (r.why || '') + ' ') + (r.id || '') : null, score: r && r.score ? +r.score.toFixed(3) : null,
     crop: logPic(o.seen, 0, 0, o.seen.width, o.seen.height, 360) });
-  if (ok) { countPart(o.ci); if (o.onYes) o.onYes(); }
+  if (ok) { countPart(o.ci, r); if (o.onYes) o.onYes(); }
   else { if (o.onNo) o.onNo(); toast(`${st.parts[o.ci][5]}: nicht gezählt, Markierung weg`, 'warn', o.undoNo); }
 }
 $('pkyes').addEventListener('click', () => judge(true));
@@ -1367,7 +1419,8 @@ async function askAt(src, b, ctx, onYes, onNo) {
     if (b2) { const r2 = await bgQuery(src, b2, BG.M).catch(() => null); if (r2 && r2.why !== 'unsure') r = r2; }
     $('toast').className = 'toast';
     const seen = snap(src, r.box || b);
-    if (r.ok || r.why === 'colour') openCheck({ ci: r.ci, seen, bg: r, ctx, note: bgNote(r) + (r.ok ? '' : ' Stimmt die Farbe?'), onYes, onNo });
+    if (r.ok && !wanted(r) && pageOn()) toast(`${curSet().parts[r.ci][5]} gehört zum Set, wird auf Seite ${pg.p} aber nicht (mehr) gebraucht`, 'warn');
+    else if (r.ok || r.why === 'colour') openCheck({ ci: r.ci, seen, bg: r, ctx, note: bgNote(r) + (r.ok ? '' : ' Stimmt die Farbe?'), onYes, onNo });
     else if (r.why === 'notset' && r.alt) openCheck({ ci: r.alt.ci, seen, bg: r, ctx, note: altNote(r), onYes, onNo });
     else if (r.why === 'notset') toast(`Brickognize: ${r.name || r.id} – gehört nicht zum Set`, 'warn');
     else toast('Brickognize erkennt hier kein Teil. Genauer antippen oder näher heran.', 'warn');
@@ -1483,7 +1536,7 @@ async function bgCount(guess, tbox, auto = false, tap = null) {
     const dup = r.ok && r.ci === c.okC && performance.now() - c.okT < 4000; // same part, checked twice
     logAdd({ type: 'zaehlen', guess: pn(guess), trigger: auto ? 'bildwechsel' : guess >= 0 ? 'modell' : 'tipp', res: r.ok ? (dup ? 'doppelt ' : 'gezählt ') + pn(r.ci) : (r.why || '') + ' ' + (r.id || ''), score: r.score ? +r.score.toFixed(3) : null });
     if (dup) { toast(`${curSet().parts[r.ci][5]} ist schon gezählt – nächstes Teil zeigen`, 'warn'); return; } // same part, checked twice
-    if (r.ok) { c.okC = r.ci; c.okT = performance.now(); countPart(r.ci); }
+    if (r.ok) { c.okC = r.ci; c.okT = performance.now(); countPart(r.ci, r); }
     else if (auto && (r.why === 'unsure' || r.score < 0.65)) return; // started by itself: say "wrong" only when sure
     else if (r.why === 'colour') openCheck({ ci: r.ci, seen: r.crop, bg: r, ctx: 'zaehlen', note: bgNote(r) + ' Stimmt die Farbe?' });
     else if (r.why === 'notset' && r.alt && !auto) openCheck({ ci: r.alt.ci, seen: r.crop, bg: r, ctx: 'zaehlen', note: altNote(r) });
@@ -1662,6 +1715,29 @@ $('logclear').addEventListener('click', async () => {
 });
 if (window.indexedDB) logOpen().then(db => logReq(db.transaction('e').objectStore('e').count())).then(n => { logN = n; logShowN(); }).catch(() => { $('logn').textContent = 'nicht verfügbar'; });
 function saveFound() { try { localStorage.setItem('sf_found_' + mode, JSON.stringify(found)); } catch (e) {} }
+function renderPage() {
+  const st = curSet(), B = st && st.books; $('pgbox').hidden = !B; if (!B) return;
+  $('pgon').checked = pg.on; $('pgbody').hidden = !pg.on; if (!pg.on) return;
+  const opt = (v, t) => new Option(t, v), pages = Object.keys(B[pg.b].p).map(Number), at = pages.indexOf(pg.p);
+  $('pgbook').replaceChildren(...B.map((b, i) => opt(i, b.t))); $('pgbook').value = pg.b;
+  $('pgpage').replaceChildren(...pages.map(n => opt(n, 'Seite ' + n))); $('pgpage').value = pg.p;
+  $('pgprev').disabled = at <= 0; $('pgnext').disabled = at >= pages.length - 1;
+  const L = pageItems(); $('pglist').replaceChildren(...L.map(x => {
+    const p = st.parts[x.c], li = document.createElement('li'), bt = document.createElement('button'), u = picUrl(x.c, x.q), im = document.createElement(u ? 'img' : 'i'), sp = document.createElement('span'), b = document.createElement('b'), sm = document.createElement('small');
+    if (u) { im.src = u; im.alt = ''; } b.textContent = x.got >= x.n ? `✓ ${x.n}×` : x.got ? `${x.got} von ${x.n}` : x.n + '×';
+    sm.textContent = p[2].split(', ')[x.q].replace(/ \d+$/, ''); sp.append(b, p[1], sm); bt.type = 'button'; bt.className = x.got >= x.n ? 'done' : ''; bt.title = p[1];
+    bt.setAttribute('aria-label', `${p[1]}, ${sm.textContent}: ${x.got} von ${x.n} gefunden. Antippen zählt eins weiter.`);
+    bt.addEventListener('click', () => { pg.f[x.key] = x.got >= x.n ? 0 : x.got + 1; pageSave(); renderPage(); if (!live) update(); });
+    bt.append(im, sp); li.append(bt); return li;
+  }));
+  const got = L.reduce((a, x) => a + x.got, 0), tot = L.reduce((a, x) => a + x.n, 0); $('pgtxt').textContent = got >= tot ? 'Seite komplett ✓' : `${got} von ${tot} Teilen`;
+}
+function pageGo(ch) { Object.assign(pg, ch); const P = curSet().books[pg.b].p; if (!P[pg.p]) pg.p = +Object.keys(P)[0]; pageSave(); renderPage(); if (!live) update(); }
+$('pgon').addEventListener('change', () => pageGo({ on: $('pgon').checked }));
+$('pgbook').addEventListener('change', () => pageGo({ b: +$('pgbook').value, p: 0 }));
+$('pgpage').addEventListener('change', () => pageGo({ p: +$('pgpage').value }));
+for (const [id, d] of [['pgprev', -1], ['pgnext', 1]]) $(id).addEventListener('click', () => { const P = Object.keys(curSet().books[pg.b].p).map(Number), n = P[P.indexOf(pg.p) + d]; if (n) pageGo({ p: n }); });
+$('pgreset').addEventListener('click', () => { if (!confirm('Alle Haken in diesem Heft löschen und vorn beginnen?')) return; for (const k of Object.keys(pg.f)) if (k.startsWith(pg.b + '/')) delete pg.f[k]; pageGo({ p: 0 }); });
 function renderParts() {
   const st = curSet(), ul = $('plist'); ul.innerHTML = ''; if (!st) return;
   let got = 0, tot = 0;
@@ -1707,11 +1783,12 @@ async function setMode(m, first = false, reload = false) {
   $('thrv').textContent = thresholds[m] + ' %';
   mode = m; try { localStorage.setItem('sf_mode', m); } catch (e) {}
   for (const k of Object.keys(MODES)) $('m_' + k).setAttribute('aria-pressed', m === k);
-  loadFound(); $('newmodbox').hidden = m !== '71780';
+  loadFound(); pageLoad(); renderPage(); $('newmodbox').hidden = m !== '71780';
   const st = curSet();
   document.body.classList.toggle('setmode', !!st); $('parts').classList.toggle('on', !!st);
   const wt = $('wanttxt'); wt.textContent = st ? 'Sucht: ' + st.title : 'Sucht: roter 2×4-Stein';
   const sm = document.createElement('small'); sm.textContent = st ? st.sub + ' · ' + st.parts.length + ' Teilearten' : 'weitere Teile folgen'; wt.append(sm);
+  $('phelp').textContent = m === '71780' ? 'Gesucht werden die größeren Teile. Was du gefunden hast, hakst du ab, entweder hier per Tipp oder mit „Gefundene Teile zählen“: jedes Teil kurz nah vor die Kamera halten. Abgehakte Teile werden nicht mehr markiert. Pins, Clips und andere Kleinteile kommen später. Markiert wird erst ab 65 % Sicherheit, die Scheibe ab 85 %, auch wenn der Regler niedriger steht.' : 'Was du gefunden hast, hakst du ab, entweder hier per Tipp oder mit „Gefundene Teile zählen“: jedes Teil kurz nah vor die Kamera halten. Abgehakte Teile werden nicht mehr markiert.';
   renderParts();
   $('golive').disabled = $('gocount').disabled = true; session = null; sel = -1; cands = []; hits = []; render(); listHits();
   try { session = await getSession(m); }
